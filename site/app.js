@@ -23,7 +23,8 @@ function barra(nombre, valor) {
 
 // Hoja: guarda los trazos y avisa cuando cambian.
 function crearHoja(canvas, alCambiar) {
-  const ctx = canvas.getContext('2d');
+  // Sin aceleración gráfica: encenderla en el primer trazo traba la página, y para unas líneas no hace falta.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   let trazos = [], actual = null, turno = 0;
 
   function lapiz() {
@@ -115,7 +116,7 @@ function crearHoja(canvas, alCambiar) {
 }
 
 async function traer(ruta, tipo) {
-  const r = await fetch(ruta);
+  const r = await fetch(ruta, { priority: 'low' }); // primero la página, después los datos
   if (!r.ok) throw new Error(`${ruta} respondió ${r.status}`);
   return r[tipo]();
 }

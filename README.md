@@ -2,39 +2,76 @@
 
 Dibujás un producto con el mouse o el dedo y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales. Sin servidor, sin claves y sin costo por visita.
 
-![La página: a la izquierda un dibujo de un zapato, a la derecha los zapatos más parecidos, con el dibujo calcado sobre el primero](docs/captura.png)
+![A la izquierda, el dibujo de una silla en birome azul; a la derecha, las sillas más parecidas, con el dibujo calcado sobre la primera](docs/silla.webp)
 
-## Resultados
+1. [Cómo se usa](#1-cómo-se-usa)
+2. [Cuánto acierta](#2-cuánto-acierta)
+3. [Cómo funciona](#3-cómo-funciona)
+4. [Correrlo en tu PC](#4-correrlo-en-tu-pc)
+5. [Qué hay en cada carpeta](#5-qué-hay-en-cada-carpeta)
+6. [Límites](#6-límites)
+7. [Créditos y licencia](#7-créditos-y-licencia)
+
+## 1. Cómo se usa
+
+- **Dibujá en la hoja blanca.** Busca mientras dibujás, no hace falta terminar.
+- **Mirá el catálogo.** Dice qué le parece y muestra los seis productos más parecidos, con tu dibujo calcado sobre el primero.
+- **Si no querés dibujar,** tocá «Ver un ejemplo» y se dibuja solo.
+
+| Al entrar | En el celular |
+|---|---|
+| <img src="docs/inicio.webp" width="560" alt="La hoja vacía a la izquierda y el catálogo completo a la derecha, con los productos parecidos cerca unos de otros"> | <img src="docs/celular.webp" width="210" alt="En el celular, la hoja con el dibujo de una gorra arriba y los sombreros encontrados abajo"> |
+
+## 2. Cuánto acierta
 
 | | |
 |---|---|
 | El primer producto es del tipo que se dibujó | **94 %** de 9.000 dibujos nuevos que el juego de Google había reconocido |
 | Lo mismo con los que el juego no reconoció (7 % del total) | 36 % |
 | Eligiendo al azar | 6 % |
-| Tamaño de la red | 81 KB, 80.226 parámetros |
-| Primera carga de la página | unos 510 KB |
 
-El tipo que peor sale es la cama (89 %), que se confunde con la mesa. El orden dentro de cada tipo se decide por parecido de siluetas y **no está medido**: no hay una respuesta correcta contra la cual compararlo.
+La página muestra los errores de cada tipo en palitos de truco: cada palito es un dibujo errado de cada cien.
 
-## Cómo funciona
+![Garabatos de cada tipo con sus errores en palitos: el paraguas falla 2 de cada 100 y el zapato, 6](docs/aciertos.webp)
 
-1. **Datos.** DuckDB lee el catálogo de Amazon Berkeley Objects y elige 130 productos por tipo. Se descartan fotos sin fondo blanco, casi repetidas o mal etiquetadas (medias cargadas como sombreros).
-2. **Red.** Tres capas convolucionales entrenadas con PyTorch, en CPU, con 108.000 garabatos de Quick, Draw! También practica con dibujos sin terminar, para responder mientras dibujás.
-3. **Navegador.** Los pesos se guardan en 8 bits y la red está reescrita en JavaScript sin bibliotecas (`site/red.js`), en un hilo aparte para no frenar el lápiz. Una prueba compara sus números con los de PyTorch.
-4. **Búsqueda.** La red decide el tipo; después se compara la silueta del dibujo con la de cada foto.
-5. **Fondo.** TinyCLIP describe cada foto una sola vez, en la PC, y t-SNE ubica cerca las parecidas.
+- **Lo que peor sale** es la cama (89 %), que se confunde con la mesa.
+- **Lo que no está medido** es el orden dentro de cada tipo. Se decide por parecido de siluetas y no hay una respuesta correcta contra la cual compararlo.
+
+## 3. Cómo funciona
+
+![El dibujo de la silla reducido a 32 por 32 píxeles, y lo que opina la red: silla 98 %, cama 1 %](docs/red.webp)
+
+**Cuando dibujás, en el navegador:**
+
+1. El dibujo se achica a 32 × 32 píxeles.
+2. La red dice qué tipo de producto es.
+3. Se compara la silueta del dibujo con la de cada foto, y se muestran las que mejor combinan tipo y silueta.
+
+**Antes, una sola vez, en la PC:**
+
+1. **Catálogo.** DuckDB lee Amazon Berkeley Objects y se bajan 130 fotos por tipo. Quedan hasta 100: se descartan las que no tienen fondo blanco y las casi repetidas o mal etiquetadas (medias cargadas como sombreros).
+2. **Red.** Tres capas convolucionales entrenadas con PyTorch, en CPU, con 108.000 garabatos de Quick, Draw! También practica con dibujos sin terminar.
+3. **Fondo.** TinyCLIP describe cada foto y t-SNE ubica cerca las parecidas.
+
+**Para que sea liviano:**
+
+- La red tiene 80.226 parámetros guardados en 8 bits: pesa 81 KB.
+- Está reescrita en JavaScript sin bibliotecas ([`site/red.js`](site/red.js)) y corre en un hilo aparte para no frenar el lápiz. Una prueba compara sus números con los de PyTorch.
+- La primera carga pesa unos 470 KB. En Lighthouse, en mi PC, el rendimiento da 100 en escritorio y entre 85 y 94 en celular.
 
 Antes de esto probé buscar directo con TinyCLIP, sin entrenar nada: acertaba el 18 % entre 12 tipos. Por eso hay una red propia.
 
-## Correrlo
+## 4. Correrlo en tu PC
 
-La página ya está armada en `site/`:
+La página ya está armada en `site/`. Solo hace falta Python:
 
 ```sh
 python -m http.server -d site
 ```
 
-Para rehacer todo desde cero (baja unos 260 MB y tarda alrededor de media hora en una PC común):
+Después abrí <http://localhost:8000>.
+
+Para rehacer todo desde cero hace falta Python 3.12 o más nuevo. Baja unos 260 MB y tarda alrededor de media hora en una PC común:
 
 ```sh
 pip install -e ".[dev]"
@@ -42,14 +79,22 @@ python -m dibujalo todo
 python -m pytest
 ```
 
-## Límites
+## 5. Qué hay en cada carpeta
+
+- [`site/`](site): la página, tal como se publica.
+- [`dibujalo/`](dibujalo): lo que baja los datos, arma el catálogo, entrena la red y la mide.
+- [`tests/`](tests): las pruebas. Algunas necesitan Node.
+- [`docs/`](docs): las decisiones de diseño y estas capturas.
+
+## 6. Límites
 
 - Conoce 18 tipos de producto. Si dibujás otra cosa, igual elige uno.
+- El catálogo trae algunas etiquetas equivocadas: entre los paraguas hay un gazebo.
 - Los ejemplos de la página están elegidos entre los dibujos que salen bien.
 
-## Créditos
+## 7. Créditos y licencia
 
 - Fotos: [Amazon Berkeley Objects](https://amazon-berkeley-objects.s3.amazonaws.com/index.html), CC BY 4.0, recortadas y achicadas.
 - Garabatos: [Quick, Draw! Dataset](https://github.com/googlecreativelab/quickdraw-dataset) de Google, CC BY 4.0.
 - [TinyCLIP](https://github.com/wkcn/TinyCLIP), MIT. Tipografías Shantell Sans y Schibsted Grotesk, OFL.
-- El código de este repositorio es MIT. No es una tienda ni tiene relación con Amazon ni Google.
+- El código de este repositorio es [MIT](LICENSE). No es una tienda ni tiene relación con Amazon ni Google.
