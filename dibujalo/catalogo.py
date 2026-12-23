@@ -49,10 +49,12 @@ def describir(fotos: list[Image.Image], modelo: Path) -> np.ndarray:
     import onnxruntime
 
     s = onnxruntime.InferenceSession(str(modelo), providers=["CPUExecutionProvider"])
+    texto = np.ones((1, 1), np.int64)  # el modelo también pide un texto, que no cambia el vector de la foto
     v = []
     for i in range(0, len(fotos), 32):
         x = np.stack([(np.asarray(f.resize((224, 224), Image.BICUBIC)) / 255 - MEDIA) / DESVIO for f in fotos[i:i + 32]])
-        v.append(s.run(["image_embeds"], {"pixel_values": x.transpose(0, 3, 1, 2).astype(np.float32)})[0])
+        v.append(s.run(["image_embeds"], {"pixel_values": x.transpose(0, 3, 1, 2).astype(np.float32),
+                                          "input_ids": texto, "attention_mask": texto})[0])
     v = np.concatenate(v)
     return v / np.linalg.norm(v, axis=1, keepdims=True)
 
@@ -97,7 +99,7 @@ def armar(datos: Path, sitio: Path) -> dict:
         vieja.unlink()
     filas = [(t, marca_legible(marca), limpiar(datos / f"fotos/{imagen}.jpg")) for imagen, _, t, marca in elegir(datos / "abo")]
     filas = [f for f in filas if f[2]]
-    vectores = describir([f[2] for f in filas], datos / "modelo/vision.onnx")
+    vectores = describir([f[2] for f in filas], datos / "tinyclip.onnx")
     huellas = np.stack([forma(trazos(f[2])) for f in filas])
     unicas = distintas(vectores, huellas)
     quedan = unicas[tipicas(vectores[unicas], np.array([filas[i][0] for i in unicas]))]
@@ -111,7 +113,7 @@ def armar(datos: Path, sitio: Path) -> dict:
     hoja = Image.new("RGB", (columnas * MOSAICO, -(-len(fotos) // columnas) * MOSAICO), "white")
     for i, f in enumerate(fotos):
         hoja.paste(f.resize((MOSAICO, MOSAICO), Image.LANCZOS), (i % columnas * MOSAICO, i // columnas * MOSAICO))
-    hoja.save(sitio / "mosaico.webp", quality=55, method=6)
+    hoja.save(sitio / "mosaico.avif", quality=38, speed=3)
 
     # Huellas en 4 bits, dos valores por byte. Se guardan comprimidas: el navegador las abre con DecompressionStream.
     q = np.round(huellas / huellas.max(1, keepdims=True) * 15).astype(np.uint8)

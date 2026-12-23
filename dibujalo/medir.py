@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .garabatos import PRUEBA, forma, leer, preparar
+from .garabatos import PRUEBA, de_prueba, forma, leer
 from .red import Red, predecir
 from .tipos import TIPOS
 
@@ -27,7 +27,7 @@ def abrir_formas(ruta: Path) -> np.ndarray:
 def medir(datos: Path, sitio: Path) -> dict:
     red = Red()
     red.load_state_dict(torch.load(datos / "red.pt", weights_only=True))
-    _, _, x, y = preparar(datos / "garabatos")
+    x, y = de_prueba(datos / "garabatos")
     tipo = np.array(json.loads((sitio / "catalogo.json").read_text(encoding="utf-8"))["tipo"])
     probs = predecir(red, x)
     orden = buscar(probs, np.stack([forma(i / 255) for i in x]), tipo, abrir_formas(sitio / "formas.bin.gz"))[:, :6]
@@ -46,6 +46,6 @@ def medir(datos: Path, sitio: Path) -> dict:
                  and sum(len(t[0]) for t in g[i]) > 25)
         ejemplos.append([t[:2] for t in g[i]])
     medidas = {"dibujos": len(y), "primero": round(float(bien[:, 0].mean()), 3),
-               "seis": round(float(bien.any(1).mean()), 3), "por_tipo": por_tipo, "ejemplos": ejemplos}
+               "por_tipo": por_tipo, "ejemplos": ejemplos}
     (sitio / "medidas.json").write_text(json.dumps(medidas, separators=(",", ":")), encoding="utf-8")
     return medidas

@@ -41,6 +41,7 @@ button:hover { background: var(--birome); color: #fff; }
 #pixeles { width: 100%; image-rendering: pixelated; border: 2px solid var(--birome); }
 #dudas, #tipos { list-style: none; padding: 0; margin-top: 1.25rem; display: grid; gap: .5rem 3rem; }
 #dudas { max-width: 34rem; }
+#tipos + p { margin-top: 2rem; }
 #tipos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
 .barra { display: grid; grid-template-columns: 7rem 1fr 3.5rem; gap: .75rem; align-items: center; }
 .barra span:last-of-type { text-align: right; font-variant-numeric: tabular-nums; }
@@ -59,8 +60,8 @@ footer p { max-width: 76ch; font-size: 1rem; }
   .mesa { grid-template-columns: 1fr; grid-template-rows: 62svh 34rem; height: auto; }
   .hoja { border-right: 0; border-bottom: 3px solid var(--birome); }
   .botones { bottom: 1rem; }
-  .botones { gap: .4rem; }
-  .botones button { padding-inline: .65rem; font-size: 1rem; }
+  .botones { gap: .3rem; }
+  .botones button { padding-inline: .5rem; font-size: 1rem; }
   .mirada { grid-template-columns: 1fr; }
   #pixeles { max-width: 12rem; }
 }

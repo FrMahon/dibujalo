@@ -64,18 +64,21 @@ def variar(trazos: list, azar: random.Random) -> list:
     return r
 
 
-def preparar(carpeta: Path) -> tuple[np.ndarray, ...]:
-    """(x, y) de entrenamiento y (x, y) de prueba, en bytes."""
-    guardado = carpeta.parent / "garabatos.npz"
-    if not guardado.exists():
-        azar = random.Random(7)
-        x, y, xp, yp = [], [], [], []
-        for n, (_, _, clase) in enumerate(TIPOS):
-            g = leer(carpeta / f"{clase}.ndjson", PRUEBA + POR_CLASE)
-            xp += [rasterizar(t) for t in g[:PRUEBA]]
-            x += [rasterizar(variar(t, azar), azar.uniform(1.3, 2.7)) for t in g[PRUEBA:]]
-            yp += [n] * PRUEBA
-            y += [n] * (len(g) - PRUEBA)
-        np.savez_compressed(guardado, *((np.stack(a) * 255).round().astype(np.uint8) for a in (x, xp)), y=y, yp=yp)
-    d = np.load(guardado)
-    return d["arr_0"], d["y"], d["arr_1"], d["yp"]
+def de_prueba(carpeta: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Los dibujos que la red no ve al entrenar, tal como son. Imágenes en bytes y número de tipo."""
+    g = [(t, n) for n, (_, _, clase) in enumerate(TIPOS) for t in leer(carpeta / f"{clase}.ndjson", PRUEBA)]
+    return np.stack([_bytes(rasterizar(t)) for t, _ in g]), np.array([n for _, n in g])
+
+
+def de_entrenamiento(carpeta: Path) -> tuple[np.ndarray, np.ndarray]:
+    azar = random.Random(7)
+    x, y = [], []
+    for n, (_, _, clase) in enumerate(TIPOS):
+        g = leer(carpeta / f"{clase}.ndjson", PRUEBA + POR_CLASE)[PRUEBA:]
+        x += [_bytes(rasterizar(variar(t, azar), azar.uniform(1.3, 2.7))) for t in g]
+        y += [n] * len(g)
+    return np.stack(x), np.array(y)
+
+
+def _bytes(raster: np.ndarray) -> np.ndarray:
+    return (raster * 255).round().astype(np.uint8)

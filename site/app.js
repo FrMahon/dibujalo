@@ -1,4 +1,3 @@
-import { abrirFormas, buscar, crearRed, forma, rasterizar } from './red.js';
 import { crearMapa } from './mapa.js';
 
 const $ = (id) => document.getElementById(id);
@@ -102,7 +101,7 @@ function crearHoja(canvas, alCambiar) {
         trazos.push(t);
         for (let i = 0; i < ex.length; i++) {
           t[0].push(ex[i] * k + (w - x1 * k) / 2);
-          t[1].push(ey[i] * k + h * 0.6 - y1 * k / 2);
+          t[1].push(ey[i] * k + h * 0.56 - y1 * k / 2);
           pintar(t, Math.max(0, i - 1));
           if (quieto.matches) continue;
           await new Promise((r) => setTimeout(r, 1500 / puntos));
@@ -121,36 +120,48 @@ async function traer(ruta, tipo) {
   return r[tipo]();
 }
 
+// La hoja anda desde el primer momento; lo que se dibuje antes de tiempo se busca apenas llegan los datos.
+const buscador = new Worker('buscador.js', { type: 'module' });
+const buscadorListo = new Promise((si, no) => { buscador.onmessage = si; buscador.onerror = no; });
+const estante = document.querySelector('.estante'), pixeles = $('pixeles').getContext('2d');
+let listo = false, trazos = [], espera = 0, mostrados = [], mapa;
+
+function pedir() {
+  espera = 0;
+  if (!listo) return;
+  if (trazos.length) return buscador.postMessage({ trazos });
+  mostrados = [];
+  estante.classList.remove('con-resultados');
+  $('respuesta').textContent = '';
+  $('resultados').replaceChildren();
+  $('dudas').replaceChildren();
+  pixeles.clearRect(0, 0, 32, 32);
+  mapa?.ir(null);
+}
+
+const hoja = crearHoja($('dibujo'), (nuevos, terminado) => {
+  trazos = nuevos;
+  // Mientras se dibuja busca hasta seis veces por segundo; al soltar, enseguida.
+  if (terminado) { clearTimeout(espera); pedir(); } else espera ||= setTimeout(pedir, 160);
+});
+$('borrar').addEventListener('click', () => { hoja.borrar(); $('ejemplo').focus(); });
+$('deshacer').addEventListener('click', () => { hoja.deshacer(); if (hoja.vacia()) $('ejemplo').focus(); });
+
 try {
-  const formasListas = traer('formas.bin.gz', 'blob').then(async (b) => abrirFormas(new Uint8Array(
-    await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())));
-  const imagen = Object.assign(new Image(), { src: 'mosaico.webp' });
   const [catalogo, medidas, pesos, formas] = await Promise.all([
-    traer('catalogo.json', 'json'), traer('medidas.json', 'json'), traer('red.bin', 'arrayBuffer'), formasListas, imagen.decode(),
+    traer('catalogo.json', 'json'), traer('medidas.json', 'json'), traer('red.bin', 'arrayBuffer'),
+    traer('formas.bin.gz', 'blob').then((b) => new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
+    buscadorListo,
   ]);
   const { tipos, tipo, marca, marcas } = catalogo;
-  const red = crearRed(pesos), mapa = crearMapa($('mapa'), $('pausa'), catalogo, imagen);
-  const pixeles = $('pixeles').getContext('2d'), estante = document.querySelector('.estante');
-  let mostrados = '', espera = 0;
 
-  function responder(trazos) {
-    espera = 0;
-    estante.classList.toggle('con-resultados', trazos.length > 0);
-    if (!trazos.length) {
-      mostrados = '';
-      $('respuesta').textContent = '';
-      $('resultados').replaceChildren();
-      $('dudas').replaceChildren();
-      pixeles.clearRect(0, 0, 32, 32);
-      return mapa.ir(null);
-    }
-    const r = rasterizar(trazos), probs = red(r);
-    const orden = tipos.map((_, i) => i).sort((a, b) => probs[b] - probs[a]);
-    const elegidos = buscar(probs, forma(r), tipo, formas, 6);
-
+  buscador.onmessage = ({ data: { r, probs, elegidos } }) => {
+    if (!trazos.length) return; // se borró mientras buscaba
+    estante.classList.add('con-resultados');
     const datos = pixeles.createImageData(32, 32);
     r.forEach((v, i) => datos.data.set([32, 54, 214, v * 255], i * 4));
     pixeles.putImageData(datos, 0, 0);
+    const orden = tipos.map((_, i) => i).sort((a, b) => probs[b] - probs[a]);
     $('dudas').replaceChildren(...orden.slice(0, 3).map((i) => barra(tipos[i], probs[i])));
 
     const frase = probs[orden[0]] > 0.5 ? ['Parece ', con(tipos[orden[0]])]
@@ -158,8 +169,8 @@ try {
     if ($('respuesta').textContent !== frase.join('')) {
       $('respuesta').replaceChildren(frase[0], crear('mark', frase[1]), frase[2] ?? '');
     }
-    if (elegidos.join() === mostrados) return;
-    mostrados = elegidos.join();
+    if (elegidos.join() === mostrados.join()) return;
+    mostrados = elegidos;
     $('resultados').replaceChildren(...elegidos.map((n, i) => {
       const li = crear('li'), img = crear('img'), nombre = tipos[tipo[n]];
       li.style.setProperty('--i', i);
@@ -167,30 +178,34 @@ try {
       li.append(img, crear('span', `${nombre[0].toUpperCase()}${nombre.slice(1)}${marcas[marca[n]] ? `, ${marcas[marca[n]]}` : ''}`));
       return li;
     }));
-    mapa.ir(elegidos[0]);
-  }
+    mapa?.ir(elegidos[0]);
+  };
+  buscador.postMessage({ pesos, formas, tipo });
+  listo = true;
+  pedir();
 
-  const hoja = crearHoja($('dibujo'), (trazos, terminado) => {
-    // Mientras se dibuja busca hasta seis veces por segundo; al soltar, enseguida.
-    clearTimeout(terminado ? espera : 0);
-    if (terminado) responder(trazos);
-    else espera ||= setTimeout(responder, 160, trazos);
-  });
+  // El fondo es un adorno: si tarda o falla, la búsqueda anda igual.
+  const imagen = Object.assign(new Image(), { src: 'mosaico.avif' });
+  imagen.decode().then(() => {
+    mapa = crearMapa($('mapa'), $('pausa'), catalogo, imagen);
+    $('pausa').hidden = false;
+    if (mostrados.length) mapa.ir(mostrados[0]);
+  }, console.error);
+
   let turno = 0;
   const vueltas = medidas.ejemplos.map((_, i) => (i * 7) % medidas.ejemplos.length); // recorre todos, salteado
   const ejemplo = () => hoja.mostrar(medidas.ejemplos[vueltas[turno++ % vueltas.length]]);
   $('ejemplo').addEventListener('click', ejemplo);
-  $('borrar').addEventListener('click', () => { hoja.borrar(); $('ejemplo').focus(); });
-  $('deshacer').addEventListener('click', () => { hoja.deshacer(); if (hoja.vacia()) $('ejemplo').focus(); });
+  $('ejemplo').hidden = false;
 
   $('peso').textContent = Math.round(pesos.byteLength / 1000);
-  $('acierto').textContent = `Con ${medidas.dibujos.toLocaleString('es-AR')} dibujos que la red nunca había visto, el primer producto es del tipo correcto el ${pct(medidas.primero)} de las veces. Eligiendo al azar sería el ${pct(1 / tipos.length)}.`;
+  $('acierto').textContent = `Con ${medidas.dibujos.toLocaleString('es-AR')} dibujos que la red nunca había visto y que el juego de Google sí había reconocido, el primer producto es del tipo correcto el ${pct(medidas.primero)} de las veces. Eligiendo al azar sería el ${pct(1 / tipos.length)}.`;
   $('tipos').replaceChildren(...medidas.por_tipo.map((m, i) => ({ ...m, i })).sort((a, b) => b.acierto - a.acierto)
     .map(({ i, acierto, confunde }) => barra(tipos[i], acierto, `Cuando falla, suele ver ${con(tipos[confunde])}`)));
   $('notas').hidden = false;
   if (!quieto.matches) setTimeout(() => { if (hoja.vacia() && !turno) ejemplo(); }, 900);
 } catch (e) {
   console.error(e);
-  $('ejemplo').hidden = $('pausa').hidden = $('consigna').hidden = true;
+  $('consigna').hidden = true;
   $('respuesta').textContent = 'No se pudo cargar el catálogo. Revisá tu conexión y recargá la página.';
 }

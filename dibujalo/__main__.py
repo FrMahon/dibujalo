@@ -27,7 +27,7 @@ def catalogo() -> None:
 def medir() -> None:
     from .medir import medir as m
     r = m(DATOS, SITIO)
-    print(f"primero {r['primero']:.1%}, alguno en seis {r['seis']:.1%}, {r['dibujos']} dibujos")
+    print(f"acierto {r['primero']:.1%} con {r['dibujos']} dibujos")
 
 
 PASOS = {f.__name__: f for f in (bajar, entrenar, catalogo, medir)}

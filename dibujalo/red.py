@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from .garabatos import preparar
+from .garabatos import de_entrenamiento, de_prueba
 from .tipos import TIPOS
 
 CANALES = (1, 24, 48, 96)  # site/red.js usa los mismos
@@ -26,7 +26,7 @@ class Red(nn.Module):
 
 def entrenar(carpeta: Path, vueltas: int = 8) -> Red:
     torch.manual_seed(7)
-    x, y, xp, yp = (torch.from_numpy(a) for a in preparar(carpeta))
+    x, y, xp, yp = (torch.from_numpy(a) for a in (*de_entrenamiento(carpeta), *de_prueba(carpeta)))
     red, lote = Red(), 256
     opt = torch.optim.AdamW(red.parameters(), 3e-3, weight_decay=0.01)
     ritmo = torch.optim.lr_scheduler.OneCycleLR(opt, 6e-3, total_steps=vueltas * -(-len(x) // lote))

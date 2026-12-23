@@ -11,6 +11,8 @@ from .tipos import TIPOS
 
 ABO = "https://amazon-berkeley-objects.s3.amazonaws.com"
 QUICKDRAW = "https://storage.googleapis.com/quickdraw_dataset/full/simplified"
+TINYCLIP = ("https://huggingface.co/onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX/resolve/"
+            "9463a9c508a344c837ffefe9d724f3827bf2dc79/onnx/model_quantized.onnx")
 POR_TIPO = 130  # fotos a bajar; después se descartan las que no tienen fondo blanco
 
 
@@ -47,7 +49,7 @@ def elegir(carpeta: Path) -> list[tuple]:
 
 
 def todo(datos: Path) -> None:
-    tareas = [(f"{ABO}/images/metadata/images.csv.gz", datos / "abo/images.csv.gz")]
+    tareas = [(f"{ABO}/images/metadata/images.csv.gz", datos / "abo/images.csv.gz"), (TINYCLIP, datos / "tinyclip.onnx")]
     tareas += [(f"{ABO}/listings/metadata/listings_{i}.json.gz", datos / f"abo/listings_{i}.json.gz") for i in "0123456789abcdef"]
     tareas += [(f"{QUICKDRAW}/{quote(q)}.ndjson", datos / f"garabatos/{q}.ndjson", 7_000_000) for _, _, q in TIPOS]
     with ThreadPoolExecutor(8) as ex:

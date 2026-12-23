@@ -9,7 +9,6 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="preload" href="fuentes/titulos.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="red.js">
   <link rel="modulepreload" href="mapa.js">
   <link rel="stylesheet" href="estilo.css">
   <script type="module" src="app.js"></script>
@@ -22,16 +21,16 @@
         <p id="consigna">Dibujá acá un producto: una silla, un zapato, un paraguas…</p>
         <canvas id="dibujo" role="img" aria-label="Hoja para dibujar con el mouse o el dedo. Si no podés dibujar, usá el botón Ver un ejemplo."></canvas>
         <div class="botones">
-          <button id="ejemplo" type="button">Ver un ejemplo</button>
+          <button id="ejemplo" type="button" hidden>Ver un ejemplo</button>
           <button id="deshacer" type="button" hidden>Deshacer</button>
           <button id="borrar" type="button" hidden>Borrar</button>
         </div>
       </section>
       <section class="estante">
         <canvas id="mapa" aria-hidden="true"></canvas>
-        <p id="respuesta" role="status"></p>
+        <p id="respuesta" role="status">Cargando el catálogo…</p>
         <ol id="resultados"></ol>
-        <button id="pausa" type="button">Pausar el fondo</button>
+        <button id="pausa" type="button" hidden>Pausar el fondo</button>
       </section>
     </div>
 
@@ -50,6 +49,7 @@
         <h2>Cuánto acierta</h2>
         <p id="acierto"></p>
         <ul id="tipos"></ul>
+        <p>Con los dibujos que el juego no reconoció, que son el 7 %, la red acierta solo el 36 %. Los ejemplos de esta página son de otras personas y están elegidos entre los que salen bien.</p>
       </section>
       <section>
         <h2>Cómo está hecho</h2>

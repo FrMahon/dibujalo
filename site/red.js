@@ -47,28 +47,28 @@ export function forma(r) {
 }
 
 function convolucion(x, lado, entran, { pesos, escala, sesgo }) {
-  const salen = escala.length, mitad = lado / 2, area = lado * lado;
-  const salida = new Float32Array(salen * mitad * mitad), mapa = new Float32Array(area);
+  const salen = escala.length, mitad = lado / 2, ancho = lado + 2;
+  // Con un borde de ceros, los nueve pesos se aplican juntos sin mirar los límites.
+  const borde = new Float32Array(entran * ancho * ancho), salida = new Float32Array(salen * mitad * mitad), mapa = new Float32Array(ancho * ancho);
+  for (let e = 0; e < entran; e++) {
+    for (let f = 0; f < lado; f++) borde.set(x.subarray((e * lado + f) * lado, (e * lado + f + 1) * lado), (e * ancho + f + 1) * ancho + 1);
+  }
   for (let s = 0; s < salen; s++) {
     mapa.fill(0);
     for (let e = 0; e < entran; e++) {
-      const base = (s * entran + e) * 9;
-      for (let k = 0; k < 9; k++) {
-        const w = pesos[base + k];
-        if (!w) continue;
-        const df = (k / 3 | 0) - 1, dc = k % 3 - 1;
-        const c0 = Math.max(0, -dc), c1 = Math.min(lado, lado - dc);
-        for (let f = Math.max(0, -df); f < Math.min(lado, lado - df); f++) {
-          const o = f * lado, d = e * area + (f + df) * lado + dc;
-          for (let c = c0; c < c1; c++) mapa[o + c] += w * x[d + c];
+      const k = (s * entran + e) * 9, base = e * ancho * ancho;
+      const a = pesos[k], b = pesos[k + 1], c = pesos[k + 2], d = pesos[k + 3], g = pesos[k + 4], h = pesos[k + 5], l = pesos[k + 6], m = pesos[k + 7], n = pesos[k + 8];
+      for (let f = 1; f <= lado; f++) {
+        for (let o = f * ancho + 1, i = base + o; o <= f * ancho + lado; o++, i++) {
+          mapa[o] += a * borde[i - ancho - 1] + b * borde[i - ancho] + c * borde[i - ancho + 1] + d * borde[i - 1] + g * borde[i] + h * borde[i + 1]
+            + l * borde[i + ancho - 1] + m * borde[i + ancho] + n * borde[i + ancho + 1];
         }
       }
     }
     for (let f = 0; f < mitad; f++) {
       for (let c = 0; c < mitad; c++) {
-        const i = f * 2 * lado + c * 2;
-        const m = Math.max(mapa[i], mapa[i + 1], mapa[i + lado], mapa[i + lado + 1]);
-        salida[s * mitad * mitad + f * mitad + c] = Math.max(0, m * escala[s] + sesgo[s]);
+        const i = (f * 2 + 1) * ancho + c * 2 + 1;
+        salida[(s * mitad + f) * mitad + c] = Math.max(0, Math.max(mapa[i], mapa[i + 1], mapa[i + ancho], mapa[i + ancho + 1]) * escala[s] + sesgo[s]);
       }
     }
   }
