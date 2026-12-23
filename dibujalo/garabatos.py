@@ -1,0 +1,81 @@
+"""De trazos a imagen de 32×32. site/red.js hace la misma cuenta; tests/test_red.py controla que coincidan."""
+import json
+import math
+import random
+from pathlib import Path
+
+import numpy as np
+
+from .tipos import TIPOS
+
+LADO, UTIL, ANCHO = 32, 26, 1.9
+PRUEBA = 500  # los primeros de cada clase no se usan para entrenar
+POR_CLASE = 6_000
+_Y, _X = (np.mgrid[0:LADO, 0:LADO] + 0.5).reshape(2, -1, 1).astype(np.float32)
+
+
+def rasterizar(trazos: list, ancho: float = ANCHO) -> np.ndarray:
+    """Centra el dibujo, lo lleva a 26 píxeles de lado mayor y lo pinta con borde suave."""
+    xs, ys = (np.concatenate([np.asarray(t[i], np.float32) for t in trazos]) for i in (0, 1))
+    cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+    escala = UTIL / max(np.ptp(xs), np.ptp(ys), 1)
+    tramos = []
+    for tx, ty in (t[:2] for t in trazos):
+        p = np.stack([(np.asarray(tx) - cx) * escala, (np.asarray(ty) - cy) * escala], 1) + LADO / 2
+        tramos.append(np.concatenate([p[:-1], p[1:]], 1) if len(p) > 1 else np.concatenate([p, p], 1))
+    ax, ay, bx, by = np.concatenate(tramos).astype(np.float32).T
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((_X - ax) * dx + (_Y - ay) * dy) / np.maximum(dx * dx + dy * dy, 1e-6), 0, 1)
+    d = np.sqrt((_X - ax - t * dx) ** 2 + (_Y - ay - t * dy) ** 2).min(1)
+    return np.clip(0.5 + ancho / 2 - d, 0, 1).reshape(LADO, LADO)
+
+
+def forma(raster: np.ndarray) -> np.ndarray:
+    """Huella borrosa de 16×16 y largo 1, para comparar siluetas sin exigir que calcen justo."""
+    b = np.pad(raster, 2)
+    suave = sum(b[i:i + LADO, j:j + LADO] for i in range(5) for j in range(5))
+    v = suave.reshape(16, 2, 16, 2).sum((1, 3)).ravel()
+    return v / max(np.linalg.norm(v), 1e-6)
+
+
+def leer(ruta: Path, cuantos: int) -> list:
+    """Garabatos que el juego original reconoció. La última línea puede estar cortada."""
+    salida = []
+    with ruta.open(encoding="utf-8") as f:
+        for linea in f:
+            if len(salida) == cuantos or not linea.endswith("\n"):
+                break
+            d = json.loads(linea)
+            if d["recognized"]:
+                salida.append(d["drawing"])
+    return salida
+
+
+def variar(trazos: list, azar: random.Random) -> list:
+    """Gira, estira, espeja y a veces deja el dibujo a medio hacer: la búsqueda corre mientras se dibuja."""
+    if len(trazos) > 2 and azar.random() < 0.2:
+        trazos = trazos[:azar.randint(2, len(trazos) - 1)]
+    a, sx, sy = azar.gauss(0, 0.12), azar.uniform(0.85, 1.18) * azar.choice([1, -1]), azar.uniform(0.85, 1.18)
+    c, s = math.cos(a), math.sin(a)
+    r = []
+    for t in trazos:
+        x, y = np.asarray(t[0], np.float32) * sx, np.asarray(t[1], np.float32) * sy
+        r.append([x * c - y * s, x * s + y * c])
+    return r
+
+
+def preparar(carpeta: Path) -> tuple[np.ndarray, ...]:
+    """(x, y) de entrenamiento y (x, y) de prueba, en bytes."""
+    guardado = carpeta.parent / "garabatos.npz"
+    if not guardado.exists():
+        azar = random.Random(7)
+        x, y, xp, yp = [], [], [], []
+        for n, (_, _, clase) in enumerate(TIPOS):
+            g = leer(carpeta / f"{clase}.ndjson", PRUEBA + POR_CLASE)
+            xp += [rasterizar(t) for t in g[:PRUEBA]]
+            x += [rasterizar(variar(t, azar), azar.uniform(1.3, 2.7)) for t in g[PRUEBA:]]
+            yp += [n] * PRUEBA
+            y += [n] * (len(g) - PRUEBA)
+        np.savez_compressed(guardado, *((np.stack(a) * 255).round().astype(np.uint8) for a in (x, xp)), y=y, yp=yp)
+    d = np.load(guardado)
+    return d["arr_0"], d["y"], d["arr_1"], d["yp"]

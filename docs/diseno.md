@@ -1,0 +1,16 @@
+# Dibujalo y lo encuentro: diseño
+
+Aprobado el 2026-12-22. Pieza de portafolio: quien entra dibuja un producto y lo encuentra en un catálogo real.
+
+- **Costo cero.** Sin API, sin claves y sin servidor. Página estática.
+- **Eficiencia.** Las fotos se procesan una vez, acá. En el navegador corre solo una red convolucional propia para el
+  dibujo, en JavaScript sin dependencias. Meta: menos de 1 MB en la primera carga.
+- **Búsqueda en dos pasos.** La red dice qué es (18 tipos); después se ordena por parecido de forma con cada foto.
+- **Datos.** Fotos de Amazon Berkeley Objects y garabatos de Quick, Draw!, ambos CC BY 4.0.
+- **Medición honesta.** Dibujos que la red no vio. El orden por forma no tiene respuesta correcta y se dice.
+- **Look.** Hoja blanca y birome azul. Las fotos tienen fondo blanco, así que flotan sin recuadros. El fondo en
+  movimiento es el catálogo completo como mapa (parecidos cerca) y la cámara viaja a lo que dibujás.
+- **Sin dibujar también se puede.** Ejemplos con teclado; movimiento reducido y botón de pausa.
+
+Alternativa descartada: TinyCLIP en el navegador. En la prueba con 12 tipos acertó 18 % sin entrenar y 69 % con una capa
+entrenada, con 8,9 MB de modelo más el motor. Queda solo para armar el mapa.

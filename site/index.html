@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Dibujalo y lo encuentro</title>
+  <meta name="description" content="Dibujá un producto y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/titulos.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="red.js">
+  <link rel="modulepreload" href="mapa.js">
+  <link rel="stylesheet" href="estilo.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <div class="mesa">
+      <section class="hoja">
+        <h1>Dibujalo y lo encuentro</h1>
+        <p id="consigna">Dibujá acá un producto: una silla, un zapato, un paraguas…</p>
+        <canvas id="dibujo" role="img" aria-label="Hoja para dibujar con el mouse o el dedo. Si no podés dibujar, usá el botón Ver un ejemplo."></canvas>
+        <div class="botones">
+          <button id="ejemplo" type="button">Ver un ejemplo</button>
+          <button id="deshacer" type="button" hidden>Deshacer</button>
+          <button id="borrar" type="button" hidden>Borrar</button>
+        </div>
+      </section>
+      <section class="estante">
+        <canvas id="mapa" aria-hidden="true"></canvas>
+        <p id="respuesta" role="status"></p>
+        <ol id="resultados"></ol>
+        <button id="pausa" type="button">Pausar el fondo</button>
+      </section>
+    </div>
+
+    <div id="notas" hidden>
+      <section>
+        <h2>Qué ve la red</h2>
+        <div class="mirada">
+          <canvas id="pixeles" width="32" height="32" role="img" aria-label="Tu dibujo reducido a 32 por 32 píxeles"></canvas>
+          <div>
+            <p>Tu dibujo se achica a 32 × 32 píxeles y pasa por una red neuronal de <span id="peso"></span> KB que corre en tu navegador. No sale de tu dispositivo.</p>
+            <ul id="dudas"></ul>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Cuánto acierta</h2>
+        <p id="acierto"></p>
+        <ul id="tipos"></ul>
+      </section>
+      <section>
+        <h2>Cómo está hecho</h2>
+        <p>La red aprendió con 108.000 garabatos de personas que jugaron a Quick, Draw! Primero decide qué dibujaste, entre 18 tipos de producto. Después compara la silueta con la de cada foto para ordenar los resultados.</p>
+        <p>El fondo es el catálogo completo. Otra red describió cada foto y las parecidas quedaron cerca, sin que nadie las ordenara a mano.</p>
+        <p>Si dibujás algo que no está entre los 18 tipos, igual va a elegir uno. Y que una silueta se parezca más que otra es un criterio nuestro: no hay una respuesta correcta para medirlo.</p>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <p>Hecho por <a href="https://github.com/FrMahon">Fran Mahon</a>. Fotos de <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html">Amazon Berkeley Objects</a>, recortadas y achicadas, y garabatos de <a href="https://github.com/googlecreativelab/quickdraw-dataset">Quick, Draw!</a> de Google, ambos con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. No es una tienda ni tiene relación con esas empresas.</p>
+  </footer>
+</body>
+</html>

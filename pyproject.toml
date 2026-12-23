@@ -1,0 +1,23 @@
+[project]
+name = "dibujalo"
+version = "0.1.0"
+description = "Dibujás un producto y una red neuronal que corre en el navegador lo encuentra en un catálogo."
+requires-python = ">=3.12"
+dependencies = [
+  "duckdb>=2.0",
+  "numpy>=2.0",
+  "onnxruntime>=1.20",
+  "pillow>=11",
+  "scikit-learn>=1.5",
+  "torch>=2.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["dibujalo"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
