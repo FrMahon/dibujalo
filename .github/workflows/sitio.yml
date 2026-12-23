@@ -22,10 +22,6 @@ jobs:
       - run: pip install torch==2.16.* --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e ".[dev]"
       - run: python -m pytest -q
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch'
-        with:
-          path: site
 
   # Se publica a mano: Actions > sitio > Run workflow.
   publicar:
@@ -33,11 +29,19 @@ jobs:
     needs: probar
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Se empaqueta acá, desde git: en «probar» corren paquetes de terceros que podrían tocar site/.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
