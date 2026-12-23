@@ -1,5 +1,5 @@
 // Corre en un hilo aparte: buscar no frena el lápiz ni en un celular lento.
-import { abrirFormas, buscar, crearRed, forma, rasterizar } from './red.js';
+import { abrirFormas, buscar, crearRed, forma, parecido, rasterizar } from './red.js';
 
 let red, formas, tipo;
 onmessage = ({ data }) => {
@@ -9,7 +9,8 @@ onmessage = ({ data }) => {
     tipo = data.tipo;
     return;
   }
-  const r = rasterizar(data.trazos), probs = red(r);
-  postMessage({ r, probs, elegidos: buscar(probs, forma(r), tipo, formas, 6) });
+  const r = rasterizar(data.trazos), probs = red(r), huella = forma(r);
+  const elegidos = buscar(probs, huella, tipo, formas, 6), [derecho, espejado] = parecido(huella, formas, elegidos[0]);
+  postMessage({ r, probs, elegidos, espejo: espejado > derecho });
 };
 postMessage('listo');

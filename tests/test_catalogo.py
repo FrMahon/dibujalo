@@ -1,8 +1,9 @@
+import duckdb
 import numpy as np
 import pytest
 from PIL import Image
 
-from dibujalo.catalogo import distintas, limpiar, marca_legible
+from dibujalo.catalogo import armar, distintas, limpiar, marca_legible
 
 
 @pytest.mark.parametrize("marca, queda", [("Rivet", "Rivet"), ("Amazonベーシック(AmazonBasics)", "AmazonBasics"),
@@ -25,3 +26,12 @@ def test_solo_pasan_fotos_con_fondo_blanco_y_el_producto_queda_centrado(tmp_path
     assert a.shape[0] == a.shape[1] and abs(cols.min() + cols.max() + 1 - a.shape[1]) <= 1 and len(filas) == 120 * 200
     Image.new("RGB", (256, 256), "gray").save(tmp_path / "b.png")
     assert limpiar(tmp_path / "b.png") is None
+
+
+def test_si_faltan_los_datos_no_se_pierden_las_fotos_publicadas(tmp_path):
+    foto = tmp_path / "site/fotos/0.webp"
+    foto.parent.mkdir(parents=True)
+    foto.touch()
+    with pytest.raises(duckdb.IOException):
+        armar(tmp_path / "datos", tmp_path / "site")
+    assert foto.exists()

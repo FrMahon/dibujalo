@@ -10,6 +10,8 @@ Aprobado el 2026-12-22. Pieza de portafolio: quien entra dibuja un producto y lo
 - **Medición honesta.** Dibujos que la red no vio. El orden por forma no tiene respuesta correcta y se dice.
 - **Look.** Hoja blanca y birome azul. Las fotos tienen fondo blanco, así que flotan sin recuadros. El fondo en
   movimiento es el catálogo completo como mapa (parecidos cerca) y la cámara viaja a lo que dibujás.
+- **Lo azul lo dibujó alguien; lo que tiene color es una foto.** El trazo se calca en vivo sobre la primera foto, con el
+  mismo encuadre (y espejado) con que se compara. Los errores por tipo van en palitos de truco junto a un garabato real.
 - **Sin dibujar también se puede.** Ejemplos con teclado; movimiento reducido y botón de pausa.
 
 Alternativa descartada: TinyCLIP en el navegador. En la prueba con 12 tipos acertó 18 % sin entrenar y 69 % con una capa

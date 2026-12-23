@@ -15,7 +15,8 @@ button:hover { background: var(--birome); color: #fff; }
 
 /* La mitad izquierda es la hoja; la derecha, el catálogo */
 .mesa { display: grid; grid-template-columns: 46fr 54fr; height: 100svh; min-height: 36rem; }
-.hoja { position: relative; border-right: 3px solid var(--birome); }
+.hoja { position: relative; }
+.hoja::after { content: ''; position: absolute; inset: 0 -10px 0 auto; width: 20px; background: url(linea.svg) center / 100% 100%; pointer-events: none; z-index: 1; }
 #dibujo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .hoja h1, #consigna { position: relative; padding-inline: var(--borde); pointer-events: none; z-index: 1; }
 .hoja h1 { padding-top: clamp(1.25rem, 4vh, 2.75rem); }
@@ -31,7 +32,14 @@ button:hover { background: var(--birome); color: #fff; }
 #resultados { position: relative; flex: 1; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: .75rem; }
 #resultados li { min-height: 0; display: flex; flex-direction: column; font-size: 1rem; line-height: 1.3; }
 #resultados li:first-child { grid-area: span 2 / span 2; font-weight: 700; }
-#resultados img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: left center; mix-blend-mode: multiply; }
+.foto { flex: 1; min-height: 0; position: relative; }
+.foto > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foto img { object-fit: contain; object-position: left center; mix-blend-mode: multiply; }
+/* Mismo encuadre que object-fit y object-position de la foto: el dibujo cae justo encima */
+.calco { overflow: visible; }
+svg path { fill: none; stroke: var(--birome); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.calco path { stroke-width: 4; }
+.calco path:first-child { stroke: #fff; stroke-width: 9; }
 #pausa { position: absolute; right: var(--borde); bottom: 1.5rem; }
 
 #notas { display: grid; gap: clamp(3.5rem, 9vh, 6.5rem); padding: clamp(3.5rem, 9vh, 6.5rem) var(--borde) 0; }
@@ -39,14 +47,20 @@ button:hover { background: var(--birome); color: #fff; }
 #notas p + p { margin-top: 1rem; }
 .mirada { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: 2rem; align-items: start; }
 #pixeles { width: 100%; image-rendering: pixelated; border: 2px solid var(--birome); }
-#dudas, #tipos { list-style: none; padding: 0; margin-top: 1.25rem; display: grid; gap: .5rem 3rem; }
-#dudas { max-width: 34rem; }
-#tipos + p { margin-top: 2rem; }
-#tipos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+#dudas, #tipos { list-style: none; padding: 0; display: grid; }
+#dudas { max-width: 34rem; margin-top: 1.25rem; gap: .5rem; }
+#tipos { margin-block: 2.5rem 3rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 3rem 2rem; }
+#tipos button { display: grid; gap: .75rem; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: 700 1.5rem/1.1 Titulos, sans-serif; }
+#tipos button:hover { color: var(--birome); }
+#tipos button:hover span { background: linear-gradient(transparent 12%, var(--resaltador) 12% 90%, transparent 90%); }
+#tipos button span { justify-self: start; }
+.garabato { width: 8.5rem; height: 8.5rem; overflow: visible; }
+.palitos { display: block; height: 1.45rem; margin-block: .6rem .5rem; overflow: visible; }
+.palitos path { stroke: var(--tinta); stroke-width: 2; }
+#tipos p { font-size: 1rem; line-height: 1.4; }
 .barra { display: grid; grid-template-columns: 7rem 1fr 3.5rem; gap: .75rem; align-items: center; }
 .barra span:last-of-type { text-align: right; font-variant-numeric: tabular-nums; }
 .barra i { height: .8rem; background: var(--birome); border-radius: .4rem .2rem .5rem .3rem; transform-origin: left; }
-.barra small { grid-column: 2 / -1; font-size: 1rem; margin-top: -.4rem; }
 footer { padding: 5rem var(--borde) 3rem; }
 footer p { max-width: 76ch; font-size: 1rem; }
 
@@ -58,7 +72,8 @@ footer p { max-width: 76ch; font-size: 1rem; }
 
 @media (max-width: 800px) {
   .mesa { grid-template-columns: 1fr; grid-template-rows: 62svh 34rem; height: auto; }
-  .hoja { border-right: 0; border-bottom: 3px solid var(--birome); }
+  .hoja::after { inset: auto 0 -10px; width: auto; height: 20px; background-image: url(linea-ancha.svg); }
+  #tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
   .botones { bottom: 1rem; }
   .botones { gap: .3rem; }
   .botones button { padding-inline: .5rem; font-size: 1rem; }

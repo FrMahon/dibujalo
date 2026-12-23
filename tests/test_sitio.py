@@ -43,6 +43,52 @@ console.log(JSON.stringify(ejemplos.map((t) => {{
         assert set(tipo[elegidos]) == {n}
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="hace falta node")
+def test_el_calco_entra_en_la_foto_y_los_palitos_se_cuentan():
+    codigo = (SITIO / "garabato.js").read_text(encoding="utf-8") + """
+const t = [[[10, 210], [5, 105]], [[60], [55]]];
+console.log(JSON.stringify([calcar(t), calcar(t, true), calcar([[[7], [7]]]), [0, 5, 11].map((n) => palitos(n).split('M').length - 1)]));"""
+    r = subprocess.run(["node", "--input-type=module", "-"], input=codigo, capture_output=True, text=True,
+                       encoding="utf-8", check=True)
+    assert json.loads(r.stdout) == ["M0.028 0.264L0.972 0.736h0M0.264 0.500h0", "M0.972 0.264L0.028 0.736h0M0.736 0.500h0",
+                                    "M0.500 0.500h0", [0, 5, 11]]
+
+
+@pytest.fixture
+def modulos(tmp_path):
+    """Copia de los .js con un package.json: sin él, Node no los lee como módulos."""
+    for f in SITIO.glob("*.js"):
+        shutil.copy(f, tmp_path)
+    (tmp_path / "package.json").write_text('{"type": "module"}')
+    return tmp_path
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="hace falta node")
+def test_el_buscador_responde_a_un_dibujo(modulos):
+    codigo = f"""
+import {{ readFileSync }} from 'node:fs';
+import {{ gunzipSync }} from 'node:zlib';
+const leer = (f) => readFileSync({json.dumps(SITIO.as_posix() + "/")} + f), mensajes = [];
+Object.assign(globalThis, {{ onmessage: null, postMessage: (m) => mensajes.push(m) }});
+await import('./buscador.js');
+const {{ tipo }} = JSON.parse(leer('catalogo.json')), trazos = JSON.parse(leer('medidas.json')).ejemplos[0];
+onmessage({{ data: {{ pesos: new Uint8Array(leer('red.bin')).buffer, formas: gunzipSync(leer('formas.bin.gz')), tipo }} }});
+onmessage({{ data: {{ trazos }} }});
+const [listo, {{ r, probs, elegidos, espejo }}] = mensajes;
+console.log(JSON.stringify([listo, r.length, probs.length, elegidos.map((n) => tipo[n]), typeof espejo]));"""
+    (modulos / "prueba.js").write_text(codigo, encoding="utf-8")
+    r = subprocess.run(["node", "prueba.js"], cwd=modulos, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == ["listo", 32 * 32, len(TIPOS), [0] * 6, "boolean"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="hace falta node")
+@pytest.mark.parametrize("archivo", ["app.js", "mapa.js"])
+def test_no_hay_errores_de_sintaxis(modulos, archivo):
+    r = subprocess.run(["node", "--check", archivo], cwd=modulos, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+
+
 def test_el_readme_dice_los_aciertos_medidos():
     readme, dificiles = (SITIO.parent / "README.md").read_text(encoding="utf-8"), MEDIDAS["no_reconocidos"]
     assert f"**{MEDIDAS['primero']:.0%}".replace("%", " %**") in readme

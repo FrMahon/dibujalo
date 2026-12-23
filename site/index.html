@@ -9,6 +9,7 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="preload" href="fuentes/titulos.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="garabato.js">
   <link rel="modulepreload" href="mapa.js">
   <link rel="stylesheet" href="estilo.css">
   <script type="module" src="app.js"></script>
@@ -48,12 +49,13 @@
       <section>
         <h2>Cuánto acierta</h2>
         <p id="acierto"></p>
+        <p>Cada palito es un dibujo errado de cada cien, anotado como en el truco. Tocá un garabato para verlo dibujarse arriba.</p>
         <ul id="tipos"></ul>
         <p>Con los dibujos que el juego no reconoció, que son el <span id="parte"></span>, la red acierta solo el <span id="dificiles"></span>. Los ejemplos de esta página son de otras personas y están elegidos entre los que salen bien.</p>
       </section>
       <section>
         <h2>Cómo está hecho</h2>
-        <p>La red aprendió con 108.000 garabatos de personas que jugaron a Quick, Draw! Primero decide qué dibujaste, entre 18 tipos de producto. Después compara la silueta con la de cada foto para ordenar los resultados.</p>
+        <p>La red aprendió con 108.000 garabatos de personas que jugaron a Quick, Draw! Primero decide qué dibujaste, entre 18 tipos de producto. Después compara la silueta con la de cada foto para ordenar los resultados. El trazo azul sobre la primera foto es tu dibujo, puesto tal como se compara; si calza mejor al revés, aparece espejado.</p>
         <p>El fondo es el catálogo completo. Otra red describió cada foto y las parecidas quedaron cerca, sin que nadie las ordenara a mano.</p>
         <p>Si dibujás algo que no está entre los 18 tipos, igual va a elegir uno. Y que una silueta se parezca más que otra es un criterio nuestro: no hay una respuesta correcta para medirlo.</p>
       </section>
