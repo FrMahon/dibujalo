@@ -1,8 +1,12 @@
 """Los archivos publicados coinciden entre sí y el navegador busca igual que la medición."""
 import json
+import os
 import shutil
 import subprocess
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 import numpy as np
 import pytest
@@ -14,6 +18,7 @@ from dibujalo.tipos import TIPOS
 SITIO = Path(__file__).parent.parent / "site"
 CATALOGO = json.loads((SITIO / "catalogo.json").read_text(encoding="utf-8"))
 MEDIDAS = json.loads((SITIO / "medidas.json").read_text(encoding="utf-8"))
+CHROME = shutil.which("google-chrome") or shutil.which("chrome", path=r"C:\Program Files\Google\Chrome\Application")
 
 
 def test_los_archivos_coinciden():
@@ -87,6 +92,19 @@ console.log(JSON.stringify([listo, r.length, probs.length, elegidos.map((n) => t
 def test_no_hay_errores_de_sintaxis(modulos, archivo):
     r = subprocess.run(["node", "--check", archivo], cwd=modulos, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
+
+
+# En GitHub no se saltea: si un día falta Chrome, tiene que fallar.
+@pytest.mark.skipif(not CHROME and not os.environ.get("CI"), reason="hace falta Chrome")
+def test_la_pagina_carga_en_un_navegador(tmp_path):
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=SITIO)) as servidor:
+        Thread(target=servidor.serve_forever, daemon=True).start()
+        try:
+            r = subprocess.run([CHROME, "--headless=new", f"--user-data-dir={tmp_path}", "--virtual-time-budget=8000", "--dump-dom",
+                                f"http://127.0.0.1:{servidor.server_port}/"], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        finally:
+            servidor.shutdown()
+    assert r.stdout.count("de cada 100: suele ver") == len(TIPOS), r.stderr
 
 
 def test_el_readme_dice_los_aciertos_medidos():

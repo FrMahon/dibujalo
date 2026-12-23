@@ -83,7 +83,7 @@ python -m pytest
 
 - [`site/`](site): la página, tal como se publica.
 - [`dibujalo/`](dibujalo): lo que baja los datos, arma el catálogo, entrena la red y la mide.
-- [`tests/`](tests): las pruebas. Algunas necesitan Node.
+- [`tests/`](tests): las pruebas. Algunas necesitan Node o Chrome.
 - [`docs/`](docs): las decisiones de diseño y estas capturas.
 
 ## 6. Límites

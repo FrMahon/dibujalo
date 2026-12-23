@@ -25,10 +25,10 @@ function barra(nombre, valor) {
 function crearHoja(canvas, alCambiar) {
   // Sin aceleración gráfica: encenderla en el primer trazo traba la página, y para unas líneas no hace falta.
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  let trazos = [], actual = null, turno = 0;
+  let trazos = [], pendientes = [], actual = null, turno = 0; // pendientes: lo que falta dibujar del ejemplo
 
   function lapiz() {
-    Object.assign(ctx, { strokeStyle: '#2036D6', fillStyle: '#2036D6', lineWidth: 5, lineCap: 'round', lineJoin: 'round' });
+    Object.assign(ctx, { strokeStyle: '#2036D6', lineWidth: 5, lineCap: 'round', lineJoin: 'round' });
   }
   function pintar([xs, ys], desde = 0) {
     ctx.beginPath();
@@ -75,7 +75,7 @@ function crearHoja(canvas, alCambiar) {
     const escala = Math.min(devicePixelRatio, 2), w = canvas.clientWidth, h = canvas.clientHeight;
     // Al girar el celular, el dibujo sigue al lado corto de la hoja: así, al volver, recupera su tamaño.
     const k = ancho ? Math.min(w, h) / Math.min(ancho, alto) : 1;
-    for (const t of trazos) {
+    for (const t of [...trazos, ...pendientes]) {
       t[0].forEach((x, i) => { t[0][i] = (x - ancho / 2) * k + w / 2; });
       t[1].forEach((y, i) => { t[1][i] = (y - alto / 2) * k + h / 2; });
     }
@@ -97,12 +97,12 @@ function crearHoja(canvas, alCambiar) {
       const mio = turno, w = canvas.clientWidth, h = canvas.clientHeight;
       const lado = Math.min(w * 0.62, h * 0.42), xs = ejemplo.flatMap((t) => t[0]), ys = ejemplo.flatMap((t) => t[1]);
       const x1 = Math.max(...xs), y1 = Math.max(...ys), k = lado / Math.max(x1, y1), puntos = xs.length;
-      for (const [ex, ey] of ejemplo) {
+      pendientes = ejemplo.map(([ex, ey]) => [ex.map((x) => x * k + (w - x1 * k) / 2), ey.map((y) => y * k + h * 0.56 - y1 * k / 2)]);
+      for (const [px, py] of pendientes) {
         const t = [[], []];
         trazos.push(t);
-        for (let i = 0; i < ex.length; i++) {
-          t[0].push(ex[i] * k + (w - x1 * k) / 2);
-          t[1].push(ey[i] * k + h * 0.56 - y1 * k / 2);
+        for (let i = 0; i < px.length; i++) {
+          t[0].push(px[i]); t[1].push(py[i]);
           pintar(t, Math.max(0, i - 1));
           if (quieto.matches) continue;
           await new Promise((r) => setTimeout(r, 1500 / puntos));
