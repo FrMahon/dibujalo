@@ -43,5 +43,11 @@ console.log(JSON.stringify(ejemplos.map((t) => {{
         assert set(tipo[elegidos]) == {n}
 
 
+def test_el_readme_dice_los_aciertos_medidos():
+    readme, dificiles = (SITIO.parent / "README.md").read_text(encoding="utf-8"), MEDIDAS["no_reconocidos"]
+    assert f"**{MEDIDAS['primero']:.0%}".replace("%", " %**") in readme
+    assert f"({dificiles['parte']:.0%} del total) | {dificiles['primero']:.0%} |".replace("%", " %") in readme
+
+
 def test_la_descripcion_dice_cuantos_productos_hay():
     assert f"{len(CATALOGO['tipo']):,} fotos".replace(",", ".") in (SITIO / "index.html").read_text(encoding="utf-8")

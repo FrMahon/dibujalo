@@ -88,7 +88,7 @@ function crearHoja(canvas, alCambiar) {
   return {
     vacia: () => !trazos.length,
     borrar() { limpiar(); deEjemplo = false; cambiar(true); },
-    deshacer() { turno++; trazos.pop(); repintar(); cambiar(true); },
+    deshacer() { turno++; actual = null; trazos.pop(); repintar(); cambiar(true); },
     // Dibuja solo, a mano alzada, un garabato de otra persona.
     async mostrar(ejemplo) {
       limpiar();
@@ -200,6 +200,8 @@ try {
 
   $('peso').textContent = Math.round(pesos.byteLength / 1000);
   $('acierto').textContent = `Con ${medidas.dibujos.toLocaleString('es-AR')} dibujos que la red nunca había visto y que el juego de Google sí había reconocido, el primer producto es del tipo correcto el ${pct(medidas.primero)} de las veces. Eligiendo al azar sería el ${pct(1 / tipos.length)}.`;
+  $('parte').textContent = pct(medidas.no_reconocidos.parte);
+  $('dificiles').textContent = pct(medidas.no_reconocidos.primero);
   $('tipos').replaceChildren(...medidas.por_tipo.map((m, i) => ({ ...m, i })).sort((a, b) => b.acierto - a.acierto)
     .map(({ i, acierto, confunde }) => barra(tipos[i], acierto, `Cuando falla, suele ver ${con(tipos[confunde])}`)));
   $('notas').hidden = false;

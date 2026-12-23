@@ -27,11 +27,17 @@ def abrir_formas(ruta: Path) -> np.ndarray:
 def medir(datos: Path, sitio: Path) -> dict:
     red = Red()
     red.load_state_dict(torch.load(datos / "red.pt", weights_only=True))
-    x, y = de_prueba(datos / "garabatos")
     tipo = np.array(json.loads((sitio / "catalogo.json").read_text(encoding="utf-8"))["tipo"])
-    probs = predecir(red, x)
-    orden = buscar(probs, np.stack([forma(i / 255) for i in x]), tipo, abrir_formas(sitio / "formas.bin.gz"))[:, :6]
-    bien = tipo[orden] == y[:, None]
+    formas = abrir_formas(sitio / "formas.bin.gz")
+
+    def probar(reconocidos: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        x, y = de_prueba(datos / "garabatos", reconocidos)
+        probs = predecir(red, x)
+        return y, probs, tipo[buscar(probs, np.stack([forma(i / 255) for i in x]), tipo, formas)[:, :6]] == y[:, None]
+
+    y, probs, bien = probar(True)
+    crudos = [(datos / f"garabatos/{clase}.ndjson").read_bytes() for _, _, clase in TIPOS]
+    parte = sum(c.count(b'"recognized":false') for c in crudos) / sum(c.count(b'"recognized":') for c in crudos)
     dice = probs.argmax(1)
     por_tipo = []
     for n in range(len(TIPOS)):
@@ -46,6 +52,7 @@ def medir(datos: Path, sitio: Path) -> dict:
                  and sum(len(t[0]) for t in g[i]) > 25)
         ejemplos.append([t[:2] for t in g[i]])
     medidas = {"dibujos": len(y), "primero": round(float(bien[:, 0].mean()), 3),
+               "no_reconocidos": {"parte": round(parte, 4), "primero": round(float(probar(False)[2][:, 0].mean()), 3)},
                "por_tipo": por_tipo, "ejemplos": ejemplos}
     (sitio / "medidas.json").write_text(json.dumps(medidas, separators=(",", ":")), encoding="utf-8")
     return medidas
