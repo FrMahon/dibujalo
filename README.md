@@ -2,7 +2,7 @@
 
 Dibujás un producto con el mouse o el dedo y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales. Sin servidor, sin claves y sin costo por visita.
 
-![La página: a la izquierda un dibujo de una silla, a la derecha las sillas más parecidas del catálogo](docs/captura.png)
+![La página: a la izquierda un dibujo de un zapato, a la derecha los zapatos más parecidos, con el dibujo calcado sobre el primero](docs/captura.png)
 
 ## Resultados
 

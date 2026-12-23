@@ -95,8 +95,6 @@ def mapa(v: np.ndarray) -> np.ndarray:
 
 def armar(datos: Path, sitio: Path) -> dict:
     (sitio / "fotos").mkdir(parents=True, exist_ok=True)
-    for vieja in (sitio / "fotos").glob("*.webp"):
-        vieja.unlink()
     filas = [(t, marca_legible(marca), limpiar(datos / f"fotos/{imagen}.jpg")) for imagen, _, t, marca in elegir(datos / "abo")]
     filas = [f for f in filas if f[2]]
     vectores = describir([f[2] for f in filas], datos / "tinyclip.onnx")
@@ -105,6 +103,8 @@ def armar(datos: Path, sitio: Path) -> dict:
     quedan = unicas[tipicas(vectores[unicas], np.array([filas[i][0] for i in unicas]))]
     filas = [filas[i] for i in quedan]
     fotos = [f[2] for f in filas]
+    for vieja in (sitio / "fotos").glob("*.webp"):
+        vieja.unlink()
     for i, f in enumerate(fotos):
         f.resize((256, 256), Image.LANCZOS).save(sitio / f"fotos/{i}.webp", quality=68, method=6)
     huellas = huellas[quedan]

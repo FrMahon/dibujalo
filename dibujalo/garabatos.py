@@ -38,15 +38,15 @@ def forma(raster: np.ndarray) -> np.ndarray:
     return v / max(np.linalg.norm(v), 1e-6)
 
 
-def leer(ruta: Path, cuantos: int) -> list:
-    """Garabatos que el juego original reconoció. La última línea puede estar cortada."""
+def leer(ruta: Path, cuantos: int, reconocidos: bool = True) -> list:
+    """Garabatos que el juego original reconoció, o los que no. La última línea puede estar cortada."""
     salida = []
     with ruta.open(encoding="utf-8") as f:
         for linea in f:
             if len(salida) == cuantos or not linea.endswith("\n"):
                 break
             d = json.loads(linea)
-            if d["recognized"]:
+            if d["recognized"] == reconocidos:
                 salida.append(d["drawing"])
     return salida
 
@@ -64,9 +64,9 @@ def variar(trazos: list, azar: random.Random) -> list:
     return r
 
 
-def de_prueba(carpeta: Path) -> tuple[np.ndarray, np.ndarray]:
+def de_prueba(carpeta: Path, reconocidos: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """Los dibujos que la red no ve al entrenar, tal como son. Imágenes en bytes y número de tipo."""
-    g = [(t, n) for n, (_, _, clase) in enumerate(TIPOS) for t in leer(carpeta / f"{clase}.ndjson", PRUEBA)]
+    g = [(t, n) for n, (_, _, clase) in enumerate(TIPOS) for t in leer(carpeta / f"{clase}.ndjson", PRUEBA, reconocidos)]
     return np.stack([_bytes(rasterizar(t)) for t, _ in g]), np.array([n for _, n in g])
 
 

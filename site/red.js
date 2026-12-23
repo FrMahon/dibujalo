@@ -104,14 +104,16 @@ export function crearRed(buffer) {
   };
 }
 
+// Parecido de la silueta con la de la foto n: derecha y espejada.
+export function parecido(huella, formas, n) {
+  let a = 0, b = 0;
+  for (let i = 0, j = n * 256; i < 256; i++, j++) { a += huella[i] * formas[j]; b += huella[(i & ~15) + 15 - (i & 15)] * formas[j]; }
+  return [a, b];
+}
+
 // Primero qué es (la red) y después cuánto se parece la silueta, también espejada. Devuelve índices, mejor primero.
 export function buscar(probs, huella, tipo, formas, cuantos) {
-  const espejo = huella.map((_, i) => huella[(i & ~15) + 15 - (i & 15)]);
-  const puntaje = tipo.map((t, n) => {
-    let a = 0, b = 0;
-    for (let i = 0, j = n * 256; i < 256; i++, j++) { a += huella[i] * formas[j]; b += espejo[i] * formas[j]; }
-    return probs[t] + 0.35 * Math.max(a, b);
-  });
+  const puntaje = tipo.map((t, n) => probs[t] + 0.35 * Math.max(...parecido(huella, formas, n)));
   return tipo.map((_, n) => n).sort((a, b) => puntaje[b] - puntaje[a]).slice(0, cuantos);
 }
 

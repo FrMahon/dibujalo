@@ -1,3 +1,4 @@
+import { calcar, dibujito, palitos } from './garabato.js';
 import { crearMapa } from './mapa.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,11 +14,10 @@ function crear(tag, texto = '', clase = '') {
   return e;
 }
 
-function barra(nombre, valor, nota) {
+function barra(nombre, valor) {
   const li = crear('li', '', 'barra'), i = crear('i');
   i.style.scale = `${valor} 1`;
   li.append(crear('span', nombre), i, crear('span', pct(valor)));
-  if (nota) li.append(crear('small', nota));
   return li;
 }
 
@@ -72,8 +72,8 @@ function crearHoja(canvas, alCambiar) {
   let ancho = 0, alto = 0;
   new ResizeObserver(() => {
     const escala = Math.min(devicePixelRatio, 2), w = canvas.clientWidth, h = canvas.clientHeight;
-    // Al girar el celular, el dibujo se achica o agranda con la hoja.
-    const k = ancho ? Math.min(w / ancho, h / alto) : 1;
+    // Al girar el celular, el dibujo sigue al lado corto de la hoja: así, al volver, recupera su tamaño.
+    const k = ancho ? Math.min(w, h) / Math.min(ancho, alto) : 1;
     for (const t of trazos) {
       t[0].forEach((x, i) => { t[0][i] = (x - ancho / 2) * k + w / 2; });
       t[1].forEach((y, i) => { t[1][i] = (y - alto / 2) * k + h / 2; });
@@ -88,7 +88,7 @@ function crearHoja(canvas, alCambiar) {
   return {
     vacia: () => !trazos.length,
     borrar() { limpiar(); deEjemplo = false; cambiar(true); },
-    deshacer() { turno++; trazos.pop(); repintar(); cambiar(true); },
+    deshacer() { turno++; actual = null; trazos.pop(); repintar(); cambiar(true); },
     // Dibuja solo, a mano alzada, un garabato de otra persona.
     async mostrar(ejemplo) {
       limpiar();
@@ -124,6 +124,9 @@ async function traer(ruta, tipo) {
 const buscador = new Worker('buscador.js', { type: 'module' });
 const buscadorListo = new Promise((si, no) => { buscador.onmessage = si; buscador.onerror = no; });
 const estante = document.querySelector('.estante'), pixeles = $('pixeles').getContext('2d');
+const calco = dibujito('0 0 1 1', '', 'calco');
+calco.setAttribute('preserveAspectRatio', 'xMinYMid meet'); // a la izquierda, como la foto
+calco.prepend(calco.firstChild.cloneNode()); // el de abajo es un borde blanco, para que se lea sobre fotos oscuras
 let listo = false, trazos = [], espera = 0, mostrados = [], mapa;
 
 function pedir() {
@@ -155,7 +158,7 @@ try {
   ]);
   const { tipos, tipo, marca, marcas } = catalogo;
 
-  buscador.onmessage = ({ data: { r, probs, elegidos } }) => {
+  buscador.onmessage = ({ data: { r, probs, elegidos, espejo } }) => {
     if (!trazos.length) return; // se borró mientras buscaba
     estante.classList.add('con-resultados');
     const datos = pixeles.createImageData(32, 32);
@@ -169,13 +172,16 @@ try {
     if ($('respuesta').textContent !== frase.join('')) {
       $('respuesta').replaceChildren(frase[0], crear('mark', frase[1]), frase[2] ?? '');
     }
+    for (const p of calco.children) p.setAttribute('d', calcar(trazos, espejo));
     if (elegidos.join() === mostrados.join()) return;
     mostrados = elegidos;
     $('resultados').replaceChildren(...elegidos.map((n, i) => {
-      const li = crear('li'), img = crear('img'), nombre = tipos[tipo[n]];
+      const li = crear('li'), foto = crear('div', '', 'foto'), img = crear('img'), nombre = tipos[tipo[n]];
       li.style.setProperty('--i', i);
       Object.assign(img, { src: `fotos/${n}.webp`, width: 256, height: 256, alt: '' });
-      li.append(img, crear('span', `${nombre[0].toUpperCase()}${nombre.slice(1)}${marcas[marca[n]] ? `, ${marcas[marca[n]]}` : ''}`));
+      foto.append(img);
+      if (!i) foto.append(calco);
+      li.append(foto, crear('span', `${nombre[0].toUpperCase()}${nombre.slice(1)}${marcas[marca[n]] ? `, ${marcas[marca[n]]}` : ''}`));
       return li;
     }));
     mapa?.ir(elegidos[0]);
@@ -200,8 +206,22 @@ try {
 
   $('peso').textContent = Math.round(pesos.byteLength / 1000);
   $('acierto').textContent = `Con ${medidas.dibujos.toLocaleString('es-AR')} dibujos que la red nunca había visto y que el juego de Google sí había reconocido, el primer producto es del tipo correcto el ${pct(medidas.primero)} de las veces. Eligiendo al azar sería el ${pct(1 / tipos.length)}.`;
+  $('parte').textContent = pct(medidas.no_reconocidos.parte);
+  $('dificiles').textContent = pct(medidas.no_reconocidos.primero);
   $('tipos').replaceChildren(...medidas.por_tipo.map((m, i) => ({ ...m, i })).sort((a, b) => b.acierto - a.acierto)
-    .map(({ i, acierto, confunde }) => barra(tipos[i], acierto, `Cuando falla, suele ver ${con(tipos[confunde])}`)));
+    .map(({ i, acierto, confunde }) => {
+      const li = crear('li'), boton = crear('button'), fallas = 100 - Math.round(acierto * 100);
+      boton.type = 'button';
+      boton.setAttribute('aria-label', `Dibujar arriba: ${tipos[i]}`);
+      boton.append(dibujito('0 0 1 1', calcar(medidas.ejemplos[i]), 'garabato'), crear('span', tipos[i]));
+      boton.addEventListener('click', () => {
+        turno++;
+        $('dibujo').scrollIntoView({ behavior: quieto.matches ? 'auto' : 'smooth' });
+        hoja.mostrar(medidas.ejemplos[i]);
+      });
+      li.append(boton, dibujito('0 0 82 23', palitos(fallas), 'palitos'), crear('p', `Falla ${fallas} de cada 100: suele ver ${con(tipos[confunde])}.`));
+      return li;
+    }));
   $('notas').hidden = false;
   if (!quieto.matches) setTimeout(() => { if (hoja.vacia() && !turno) ejemplo(); }, 900);
 } catch (e) {
