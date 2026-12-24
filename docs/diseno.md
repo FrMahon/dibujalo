@@ -8,6 +8,8 @@ Aprobado el 2026-12-22. Pieza de portafolio: quien entra dibuja un producto y lo
 - **Carga.** El CSS va dentro de `index.html`, con su sha256 en la CSP, para ahorrar un viaje. Las tipografías están
   recortadas a las letras y signos del español: la de títulos no tiene números y la de texto no tiene kerning. No se precargan:
   sube unos puntos en Lighthouse, pero la búsqueda queda lista 180 ms más tarde en un celular con 4G lento.
+- **Versiones.** Al publicar, `dibujalo/sellar.py` agrega `?v=` a los archivos de la copia que se sube, para que nadie mezcle
+  los guardados con los nuevos. En el repo quedan sin sellar.
 - **Búsqueda en dos pasos.** La red dice qué es (18 tipos); después se ordena por parecido de forma con cada foto.
 - **Datos.** Fotos de Amazon Berkeley Objects y garabatos de Quick, Draw!, ambos CC BY 4.0.
 - **Medición honesta.** Dibujos que la red no vio. El orden por forma no tiene respuesta correcta y se dice.

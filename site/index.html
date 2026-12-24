@@ -3,9 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-BXS59Xo+42Yau26hLfSeNQdqUlgWIoObH5QWZjyePi0='; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-/1yVw6pwGFIFc+6FrpH3US9UF7SbuptAmwCxWF32ffU='; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Dibujalo y lo encuentro</title>
-  <meta name="description" content="Dibujá un producto y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales.">
+  <meta name="description" property="og:description" content="Dibujá un producto y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales.">
+  <meta property="og:title" content="Dibujalo y lo encuentro">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://frmahon.github.io/dibujalo/">
+  <meta property="og:image" content="https://frmahon.github.io/dibujalo/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Una silla dibujada a mano y, al lado, las fotos de sillas que encontró la página.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <script type="module" src="app.js"></script>
@@ -98,6 +106,17 @@ footer p { max-width: 76ch; font-size: 1rem; }
   .botones button { padding-inline: .5rem; font-size: 1rem; }
   .mirada { grid-template-columns: 1fr; }
   #pixeles { max-width: 12rem; }
+}
+
+/* Celular acostado: la hoja queda fija y se baja con el dedo por el lado de las fotos */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mesa { grid-template: 34rem / 1fr 1fr; height: auto; min-height: 0; }
+  .hoja { position: sticky; top: 0; height: 100svh; }
+  .hoja::after { inset: 0 -10px 0 auto; width: 20px; height: auto; background-image: url(linea.svg); }
+  .hoja h1 { font-size: 1.6rem; padding-top: .75rem; }
+  .botones { bottom: 1rem; gap: .3rem; }
+  .botones button { padding-inline: .5rem; font-size: .9rem; }
+  #resultados li { font-size: .85rem; }
 }
 </style>
 </head>

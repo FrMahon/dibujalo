@@ -13,9 +13,11 @@ from threading import Thread
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from dibujalo.garabatos import forma, rasterizar
 from dibujalo.medir import abrir_formas, buscar
+from dibujalo.sellar import sellar
 from dibujalo.tipos import TIPOS
 
 SITIO = Path(__file__).parent.parent / "site"
@@ -99,15 +101,27 @@ def test_no_hay_errores_de_sintaxis(modulos, archivo):
 
 # En GitHub no se saltea: si un día falta Chrome, tiene que fallar.
 @pytest.mark.skipif(not CHROME and not os.environ.get("CI"), reason="hace falta Chrome")
-def test_la_pagina_carga_en_un_navegador(tmp_path):
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=SITIO)) as servidor:
+def test_la_pagina_carga_en_un_navegador_tal_como_se_publica(tmp_path):
+    sitio, pedidos = tmp_path / "site", []
+    shutil.copytree(SITIO, sitio)
+    sellar(sitio, "abc1234")
+
+    class Servidor(SimpleHTTPRequestHandler):
+        def log_request(self, *_):
+            pedidos.append(self.path)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Servidor, directory=sitio)) as servidor:
         Thread(target=servidor.serve_forever, daemon=True).start()
         try:
-            r = subprocess.run([CHROME, "--headless=new", f"--user-data-dir={tmp_path}", "--virtual-time-budget=8000", "--dump-dom",
+            r = subprocess.run([CHROME, "--headless=new", f"--user-data-dir={tmp_path / 'chrome'}", "--virtual-time-budget=8000", "--dump-dom",
                                 f"http://127.0.0.1:{servidor.server_port}/"], capture_output=True, text=True, encoding="utf-8", timeout=60)
         finally:
             servidor.shutdown()
     assert r.stdout.count("de cada 100: suele ver") == len(TIPOS), r.stderr
+    # Uno sin sellar se bajaría dos veces o quedaría viejo después de publicar.
+    sellados = {p.removesuffix("?v=abc1234") for p in pedidos if p.endswith("?v=abc1234")}
+    assert {"/app.js", "/red.js", "/buscador.js", "/catalogo.json", "/red.bin.gz", "/mosaico.avif"} <= sellados
+    assert [p for p in pedidos if re.search(r"\.(js|json|gz|avif|webp)$", p)] == []
 
 
 def test_el_readme_dice_los_aciertos_medidos():
@@ -133,6 +147,14 @@ def test_la_pagina_permite_sus_propios_estilos():
 def test_lo_que_se_precarga_existe():
     rutas = re.findall('rel="(?:module)?preload" href="([^"]+)"', (SITIO / "index.html").read_text(encoding="utf-8"))
     assert rutas and [r for r in rutas if not (SITIO / r).exists()] == []
+
+
+def test_la_imagen_para_compartir_existe_y_mide_lo_que_dice():
+    pagina = (SITIO / "index.html").read_text(encoding="utf-8")
+    archivo = re.search('og:image" content="https://frmahon.github.io/dibujalo/([^"]+)"', pagina)[1]
+    medidas = tuple(int(re.search(f'og:image:{m}" content="(\\d+)"', pagina)[1]) for m in ("width", "height"))
+    with Image.open(SITIO / archivo) as imagen:
+        assert imagen.size == medidas
 
 
 def test_la_descripcion_dice_cuantos_productos_hay():

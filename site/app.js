@@ -219,7 +219,7 @@ try {
       boton.append(dibujito('0 0 1 1', calcar(medidas.ejemplos[i]), 'garabato'), crear('span', tipos[i]));
       boton.addEventListener('click', () => {
         turno++;
-        $('dibujo').scrollIntoView({ behavior: quieto.matches ? 'auto' : 'smooth' });
+        document.querySelector('.mesa').scrollIntoView({ behavior: quieto.matches ? 'auto' : 'smooth' });
         hoja.mostrar(medidas.ejemplos[i]);
       });
       li.append(boton, dibujito('0 0 82 23', palitos(fallas), 'palitos'), crear('p', `Falla ${fallas} de cada 100: suele ver ${con(tipos[confunde])}.`));
