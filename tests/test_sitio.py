@@ -116,6 +116,13 @@ def test_el_readme_dice_los_aciertos_medidos():
     assert f"({dificiles['parte']:.0%} del total) | {dificiles['primero']:.0%} |".replace("%", " %") in readme
 
 
+def test_los_graficos_son_de_la_ultima_medicion():
+    avance, confusion = ((SITIO.parent / f"docs/{n}.svg").read_text(encoding="utf-8") for n in ("avance", "confusion"))
+    assert f">{MEDIDAS['primero']:.0%}</text>".replace("%", " %") in avance
+    aciertos = re.findall('fill="#F3F4F8"/>\n<text [^>]*>(\\d+)<', confusion)
+    assert aciertos == [f"{m['acierto'] * 100:.0f}" for m in MEDIDAS["por_tipo"]]
+
+
 def test_la_pagina_permite_sus_propios_estilos():
     """Con otro sha256 el navegador ignora los estilos sin avisar."""
     pagina = (SITIO / "index.html").read_text(encoding="utf-8")

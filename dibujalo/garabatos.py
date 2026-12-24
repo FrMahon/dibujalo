@@ -67,7 +67,7 @@ def variar(trazos: list, azar: random.Random) -> list:
 def de_prueba(carpeta: Path, reconocidos: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """Los dibujos que la red no ve al entrenar, tal como son. Imágenes en bytes y número de tipo."""
     g = [(t, n) for n, (_, _, clase) in enumerate(TIPOS) for t in leer(carpeta / f"{clase}.ndjson", PRUEBA, reconocidos)]
-    return np.stack([_bytes(rasterizar(t)) for t, _ in g]), np.array([n for _, n in g])
+    return np.stack([a_bytes(rasterizar(t)) for t, _ in g]), np.array([n for _, n in g])
 
 
 def de_entrenamiento(carpeta: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -75,10 +75,10 @@ def de_entrenamiento(carpeta: Path) -> tuple[np.ndarray, np.ndarray]:
     x, y = [], []
     for n, (_, _, clase) in enumerate(TIPOS):
         g = leer(carpeta / f"{clase}.ndjson", PRUEBA + POR_CLASE)[PRUEBA:]
-        x += [_bytes(rasterizar(variar(t, azar), azar.uniform(1.3, 2.7))) for t in g]
+        x += [a_bytes(rasterizar(variar(t, azar), azar.uniform(1.3, 2.7))) for t in g]
         y += [n] * len(g)
     return np.stack(x), np.array(y)
 
 
-def _bytes(raster: np.ndarray) -> np.ndarray:
+def a_bytes(raster: np.ndarray) -> np.ndarray:
     return (raster * 255).round().astype(np.uint8)

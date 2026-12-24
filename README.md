@@ -2,6 +2,8 @@
 
 Dibujás un producto con el mouse o el dedo y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales. Sin servidor, sin claves y sin costo por visita.
 
+**[Probalo acá: frmahon.github.io/dibujalo](https://frmahon.github.io/dibujalo/)**
+
 ![A la izquierda, el dibujo de una silla en birome azul; a la derecha, las sillas más parecidas, con el dibujo calcado sobre la primera](docs/silla.webp)
 
 1. [Cómo se usa](#1-cómo-se-usa)
@@ -34,6 +36,14 @@ La página muestra los errores de cada tipo en palitos de truco: cada palito es 
 
 ![Garabatos de cada tipo con sus errores en palitos: el paraguas falla 1 de cada 100 y el zapato, 5](docs/aciertos.webp)
 
+**No hace falta terminar el dibujo.** Con la mitad del trazo ya acierta casi una de cada dos veces, y con el 80 %, 87 de cada 100.
+
+![Aciertos según la parte del dibujo ya hecha: 8 % con la décima parte, 48 % con la mitad y 94 % con el dibujo entero](docs/avance.svg)
+
+**Se equivoca entre cosas parecidas.** El error más común es tomar una valija por una cartera: pasa con 7 de cada 100.
+
+![Matriz de confusión de los 18 tipos: los errores más comunes son valija por cartera, 7 de cada 100; cama por mesa, 5, y cartera por valija, 4](docs/confusion.svg)
+
 - **Lo que peor sale** es la cama (88 %), que se confunde con la mesa.
 - **Lo que no está medido** es el orden dentro de cada tipo. Se decide por parecido de siluetas y no hay una respuesta correcta contra la cual compararlo.
 
@@ -57,7 +67,7 @@ La página muestra los errores de cada tipo en palitos de truco: cada palito es 
 
 - La red tiene 80.226 parámetros. Cada peso se redondea a uno de 15 valores y el archivo va comprimido: pesa 42 KB.
 - Está reescrita en JavaScript sin bibliotecas ([`site/red.js`](site/red.js)) y corre en un hilo aparte para no frenar el lápiz. Una prueba compara sus números con los de PyTorch.
-- La primera carga pesa unos 320 KB con compresión gzip, como la de GitHub Pages. En Lighthouse, en mi PC, el rendimiento da 100 en escritorio y entre 89 y 100 en celular.
+- La primera carga pesa unos 320 KB con compresión gzip, como la de GitHub Pages. En Lighthouse, en mi PC, el rendimiento da 100 en escritorio y una mediana de 95 en celular.
 
 Antes de esto probé buscar directo con TinyCLIP, sin entrenar nada: acertaba el 18 % entre 12 tipos. Por eso hay una red propia.
 
@@ -84,7 +94,7 @@ python -m pytest
 - [`site/`](site): la página, tal como se publica.
 - [`dibujalo/`](dibujalo): lo que baja los datos, arma el catálogo, entrena la red y la mide.
 - [`tests/`](tests): las pruebas. Algunas necesitan Node o Chrome.
-- [`docs/`](docs): las decisiones de diseño y estas capturas.
+- [`docs/`](docs): las decisiones de diseño, estas capturas y los gráficos.
 
 ## 6. Límites
 

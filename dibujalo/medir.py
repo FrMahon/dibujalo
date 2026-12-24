@@ -24,16 +24,26 @@ def abrir_formas(ruta: Path) -> np.ndarray:
     return f / np.linalg.norm(f, axis=1, keepdims=True)
 
 
-def medir(datos: Path, sitio: Path) -> dict:
+def crear_buscador(datos: Path, sitio: Path):
+    """Función que da, para cada dibujo, lo que opina la red y el tipo de los seis primeros productos."""
     red = Red()
     red.load_state_dict(torch.load(datos / "red.pt", weights_only=True))
     tipo = np.array(json.loads((sitio / "catalogo.json").read_text(encoding="utf-8"))["tipo"])
     formas = abrir_formas(sitio / "formas.bin.gz")
 
+    def primeros(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        probs = predecir(red, x)
+        return probs, tipo[buscar(probs, np.stack([forma(i / 255) for i in x]), tipo, formas)[:, :6]]
+    return primeros
+
+
+def medir(datos: Path, sitio: Path) -> dict:
+    primeros = crear_buscador(datos, sitio)
+
     def probar(reconocidos: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         x, y = de_prueba(datos / "garabatos", reconocidos)
-        probs = predecir(red, x)
-        return y, probs, tipo[buscar(probs, np.stack([forma(i / 255) for i in x]), tipo, formas)[:, :6]] == y[:, None]
+        probs, salen = primeros(x)
+        return y, probs, salen == y[:, None]
 
     y, probs, bien = probar(True)
     crudos = [(datos / f"garabatos/{clase}.ndjson").read_bytes() for _, _, clase in TIPOS]

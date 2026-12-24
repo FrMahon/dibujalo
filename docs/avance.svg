@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 412" width="760" height="412" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14">
+<rect width="760" height="412" fill="#fff"/>
+<text x="24" y="38" text-anchor="start" fill="#161A38" font-size="20" font-weight="700">Cuánto hay que dibujar para que acierte</text>
+<text x="24" y="62" text-anchor="start" fill="#5B5F7A" >Veces que el primer producto es del tipo correcto, con 9.000 dibujos nuevos</text>
+<path d="M70 340H720" stroke="#E3E5EE"/>
+<text x="58" y="345" text-anchor="end" fill="#5B5F7A" >0 %</text>
+<path d="M70 280H720" stroke="#E3E5EE"/>
+<text x="58" y="285" text-anchor="end" fill="#5B5F7A" >25 %</text>
+<path d="M70 220H720" stroke="#E3E5EE"/>
+<text x="58" y="225" text-anchor="end" fill="#5B5F7A" >50 %</text>
+<path d="M70 160H720" stroke="#E3E5EE"/>
+<text x="58" y="165" text-anchor="end" fill="#5B5F7A" >75 %</text>
+<path d="M70 100H720" stroke="#E3E5EE"/>
+<text x="58" y="105" text-anchor="end" fill="#5B5F7A" >100 %</text>
+<text x="70" y="364" text-anchor="middle" fill="#5B5F7A" >10 %</text>
+<text x="142.222" y="364" text-anchor="middle" fill="#5B5F7A" >20 %</text>
+<text x="214.444" y="364" text-anchor="middle" fill="#5B5F7A" >30 %</text>
+<text x="286.667" y="364" text-anchor="middle" fill="#5B5F7A" >40 %</text>
+<text x="358.889" y="364" text-anchor="middle" fill="#5B5F7A" >50 %</text>
+<text x="431.111" y="364" text-anchor="middle" fill="#5B5F7A" >60 %</text>
+<text x="503.333" y="364" text-anchor="middle" fill="#5B5F7A" >70 %</text>
+<text x="575.556" y="364" text-anchor="middle" fill="#5B5F7A" >80 %</text>
+<text x="647.778" y="364" text-anchor="middle" fill="#5B5F7A" >90 %</text>
+<text x="720" y="364" text-anchor="middle" fill="#5B5F7A" >100 %</text>
+<text x="395" y="392" text-anchor="middle" fill="#5B5F7A" >Parte del dibujo ya hecha</text>
+<polyline points="70.0,321.0 142.2,313.8 214.4,291.4 286.7,262.5 358.9,224.9 431.1,188.2 503.3,154.5 575.6,130.2 647.8,117.4 720.0,114.5" fill="none" stroke="#2036D6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="70.0" cy="321.0" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<text x="70" y="307.013" text-anchor="middle" fill="#161A38" font-weight="700">8 %</text>
+<circle cx="142.2" cy="313.8" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="214.4" cy="291.4" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="286.7" cy="262.5" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="358.9" cy="224.9" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<text x="358.889" y="210.88" text-anchor="middle" fill="#161A38" font-weight="700">48 %</text>
+<circle cx="431.1" cy="188.2" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="503.3" cy="154.5" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="575.6" cy="130.2" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="647.8" cy="117.4" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<circle cx="720.0" cy="114.5" r="4.5" fill="#2036D6" stroke="#fff" stroke-width="2"/>
+<text x="720" y="140.48" text-anchor="middle" fill="#161A38" font-weight="700">94 %</text>
+</svg>

@@ -8,6 +8,7 @@ import pytest
 import torch
 
 from dibujalo.garabatos import forma, rasterizar
+from dibujalo.graficos import hasta
 from dibujalo.red import Red, exportar, redondear
 
 SITIO = Path(__file__).parent.parent / "site"
@@ -29,6 +30,13 @@ def test_un_punto_y_una_raya_no_rompen():
     for t in (PUNTO, RAYA):
         assert np.isfinite(rasterizar(t)).all() and rasterizar(t).max() > 0
         assert np.isfinite(forma(rasterizar(t))).all()
+
+
+def test_un_dibujo_a_medio_hacer():
+    ele = [[[0, 100], [0, 0]], [[100, 100], [0, 100]]]
+    assert hasta(ele, 0.25) == [[[0, 50], [0, 0]]]
+    assert hasta(ele, 0.75) == [ele[0], [[100, 100], [0, 50]]]
+    assert hasta(ele, 1) == ele
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="hace falta node")
