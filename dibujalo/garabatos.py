@@ -30,11 +30,11 @@ def rasterizar(trazos: list, ancho: float = ANCHO) -> np.ndarray:
     return np.clip(0.5 + ancho / 2 - d, 0, 1).reshape(LADO, LADO)
 
 
-def forma(raster: np.ndarray) -> np.ndarray:
-    """Huella borrosa de 16×16 y largo 1, para comparar siluetas sin exigir que calcen justo."""
+def forma(raster: np.ndarray, lado: int = 8) -> np.ndarray:
+    """Huella borrosa de 8×8 (o más fina) y largo 1, para comparar siluetas sin exigir que calcen justo."""
     b = np.pad(raster, 2)
     suave = sum(b[i:i + LADO, j:j + LADO] for i in range(5) for j in range(5))
-    v = suave.reshape(16, 2, 16, 2).sum((1, 3)).ravel()
+    v = suave.reshape(lado, LADO // lado, lado, LADO // lado).sum((1, 3)).ravel()
     return v / max(np.linalg.norm(v), 1e-6)
 
 

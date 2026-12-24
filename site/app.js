@@ -105,21 +105,24 @@ function crearHoja(canvas, alCambiar) {
           t[0].push(px[i]); t[1].push(py[i]);
           pintar(t, Math.max(0, i - 1));
           if (quieto.matches) continue;
+          cambiar(false);
           await new Promise((r) => setTimeout(r, 1500 / puntos));
           if (turno !== mio) return; // alguien empezó a dibujar o pidió otro
         }
-        cambiar(false);
       }
       cambiar(true);
     },
   };
 }
 
+// index.html precarga estos mismos archivos.
 async function traer(ruta, tipo) {
   const r = await fetch(ruta, { priority: 'low' }); // primero la página, después los datos
   if (!r.ok) throw new Error(`${ruta} respondió ${r.status}`);
   return r[tipo]();
 }
+// Con arrayBuffer y no blob: en Chrome, leer como blob algo precargado falla de vez en cuando.
+const abrir = async (bytes) => new Response(new Response(await bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 
 // La hoja anda desde el primer momento; lo que se dibuje antes de tiempo se busca apenas llegan los datos.
 const buscador = new Worker('buscador.js', { type: 'module' });
@@ -152,10 +155,9 @@ $('borrar').addEventListener('click', () => { hoja.borrar(); $('ejemplo').focus(
 $('deshacer').addEventListener('click', () => { hoja.deshacer(); if (hoja.vacia()) $('ejemplo').focus(); });
 
 try {
+  const red = traer('red.bin.gz', 'arrayBuffer');
   const [catalogo, medidas, pesos, formas] = await Promise.all([
-    traer('catalogo.json', 'json'), traer('medidas.json', 'json'), traer('red.bin', 'arrayBuffer'),
-    traer('formas.bin.gz', 'blob').then((b) => new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
-    buscadorListo,
+    traer('catalogo.json', 'json'), traer('medidas.json', 'json'), abrir(red), abrir(traer('formas.bin.gz', 'arrayBuffer')), buscadorListo,
   ]);
   const { tipos, tipo, marca, marcas } = catalogo;
 
@@ -205,7 +207,7 @@ try {
   $('ejemplo').addEventListener('click', ejemplo);
   $('ejemplo').hidden = false;
 
-  $('peso').textContent = Math.round(pesos.byteLength / 1000);
+  $('peso').textContent = Math.round((await red).byteLength / 1000);
   $('acierto').textContent = `Con ${medidas.dibujos.toLocaleString('es-AR')} dibujos que la red nunca había visto y que el juego de Google sí había reconocido, el primer producto es del tipo correcto el ${pct(medidas.primero)} de las veces. Eligiendo al azar sería el ${pct(1 / tipos.length)}.`;
   $('parte').textContent = pct(medidas.no_reconocidos.parte);
   $('dificiles').textContent = pct(medidas.no_reconocidos.primero);
@@ -224,7 +226,7 @@ try {
       return li;
     }));
   $('notas').hidden = false;
-  if (!quieto.matches) setTimeout(() => { if (hoja.vacia() && !turno) ejemplo(); }, 900);
+  if (!quieto.matches) setTimeout(() => { if (hoja.vacia() && !turno) ejemplo(); }, 300);
 } catch (e) {
   console.error(e);
   $('consigna').hidden = true;

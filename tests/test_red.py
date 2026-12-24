@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from dibujalo.garabatos import forma, rasterizar
-from dibujalo.red import Red, exportar
+from dibujalo.red import Red, exportar, redondear
 
 SITIO = Path(__file__).parent.parent / "site"
 CASA = [[[0, 100, 200, 0, 0, 200, 200], [100, 0, 100, 100, 220, 220, 100]], [[80, 80], [220, 150]]]
@@ -34,11 +34,12 @@ def test_un_punto_y_una_raya_no_rompen():
 @pytest.mark.skipif(not shutil.which("node"), reason="hace falta node")
 def test_el_navegador_calcula_lo_mismo(tmp_path):
     torch.manual_seed(0)
-    red = Red().eval()
-    exportar(red, tmp_path / "red.bin")
+    red = redondear(Red()).eval()
+    exportar(red, tmp_path / "red.bin.gz")
     codigo = (SITIO / "red.js").read_text(encoding="utf-8") + f"""
 import {{ readFileSync }} from 'node:fs';
-const b = readFileSync({json.dumps(str(tmp_path / 'red.bin'))});
+import {{ gunzipSync }} from 'node:zlib';
+const b = gunzipSync(readFileSync({json.dumps(str(tmp_path / 'red.bin.gz'))}));
 const red = crearRed(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 console.log(JSON.stringify({json.dumps([CASA, PUNTO, RAYA])}.map((t) => {{
   const r = rasterizar(t); return [[...r], [...forma(r)], [...red(r)]]; }})));"""
@@ -50,5 +51,5 @@ console.log(JSON.stringify({json.dumps([CASA, PUNTO, RAYA])}.map((t) => {{
         assert np.allclose(f, forma(x), atol=1e-4)
         with torch.no_grad():
             esperado = red(torch.tensor(x)[None, None]).softmax(1)[0].numpy()
-        assert np.allclose(p, esperado, atol=0.02)  # la diferencia es por guardar los pesos en 8 bits
+        assert np.allclose(p, esperado, atol=1e-4)
         assert sum(p) == pytest.approx(1, abs=1e-5)

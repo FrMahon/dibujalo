@@ -32,14 +32,14 @@ Dibujás un producto con el mouse o el dedo y una red neuronal que corre en tu n
 
 La página muestra los errores de cada tipo en palitos de truco: cada palito es un dibujo errado de cada cien.
 
-![Garabatos de cada tipo con sus errores en palitos: el paraguas falla 2 de cada 100 y el zapato, 6](docs/aciertos.webp)
+![Garabatos de cada tipo con sus errores en palitos: el paraguas falla 1 de cada 100 y el zapato, 5](docs/aciertos.webp)
 
-- **Lo que peor sale** es la cama (89 %), que se confunde con la mesa.
+- **Lo que peor sale** es la cama (88 %), que se confunde con la mesa.
 - **Lo que no está medido** es el orden dentro de cada tipo. Se decide por parecido de siluetas y no hay una respuesta correcta contra la cual compararlo.
 
 ## 3. Cómo funciona
 
-![El dibujo de la silla reducido a 32 por 32 píxeles, y lo que opina la red: silla 98 %, cama 1 %](docs/red.webp)
+![El dibujo de la silla reducido a 32 por 32 píxeles, y lo que opina la red: silla 97 %, cama 1 %](docs/red.webp)
 
 **Cuando dibujás, en el navegador:**
 
@@ -55,9 +55,9 @@ La página muestra los errores de cada tipo en palitos de truco: cada palito es 
 
 **Para que sea liviano:**
 
-- La red tiene 80.226 parámetros guardados en 8 bits: pesa 81 KB.
+- La red tiene 80.226 parámetros. Cada peso se redondea a uno de 15 valores y el archivo va comprimido: pesa 42 KB.
 - Está reescrita en JavaScript sin bibliotecas ([`site/red.js`](site/red.js)) y corre en un hilo aparte para no frenar el lápiz. Una prueba compara sus números con los de PyTorch.
-- La primera carga pesa unos 470 KB. En Lighthouse, en mi PC, el rendimiento da 100 en escritorio y entre 85 y 94 en celular.
+- La primera carga pesa unos 320 KB con compresión gzip, como la de GitHub Pages. En Lighthouse, en mi PC, el rendimiento da 100 en escritorio y entre 89 y 100 en celular.
 
 Antes de esto probé buscar directo con TinyCLIP, sin entrenar nada: acertaba el 18 % entre 12 tipos. Por eso hay una red propia.
 

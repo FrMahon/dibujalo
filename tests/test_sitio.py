@@ -1,9 +1,12 @@
 """Los archivos publicados coinciden entre sí y el navegador busca igual que la medición."""
 import json
 import os
+import re
 import shutil
 import subprocess
+from base64 import b64encode
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -24,7 +27,7 @@ CHROME = shutil.which("google-chrome") or shutil.which("chrome", path=r"C:\Progr
 def test_los_archivos_coinciden():
     n = len(CATALOGO["tipo"])
     assert {len(CATALOGO[k]) for k in ("tipo", "marca", "x", "y")} == {n}
-    assert abrir_formas(SITIO / "formas.bin.gz").shape == (n, 256)
+    assert abrir_formas(SITIO / "formas.bin.gz").shape == (n, 64)
     assert {f.stem for f in (SITIO / "fotos").glob("*.webp")} == {str(i) for i in range(n)}
     assert set(CATALOGO["tipo"]) == set(range(len(TIPOS)))
     assert len(MEDIDAS["por_tipo"]) == len(MEDIDAS["ejemplos"]) == len(TIPOS)
@@ -36,7 +39,7 @@ def test_los_ejemplos_encuentran_su_tipo_y_node_busca_igual_que_python():
 import {{ readFileSync }} from 'node:fs';
 import {{ gunzipSync }} from 'node:zlib';
 const leer = (f) => readFileSync({json.dumps(SITIO.as_posix() + "/")} + f);
-const b = leer('red.bin'), {{ tipo }} = JSON.parse(leer('catalogo.json')), {{ ejemplos }} = JSON.parse(leer('medidas.json'));
+const b = gunzipSync(leer('red.bin.gz')), {{ tipo }} = JSON.parse(leer('catalogo.json')), {{ ejemplos }} = JSON.parse(leer('medidas.json'));
 const red = crearRed(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), formas = abrirFormas(gunzipSync(leer('formas.bin.gz')));
 console.log(JSON.stringify(ejemplos.map((t) => {{
   const r = rasterizar(t), p = red(r); return [[...p], buscar(p, forma(r), tipo, formas, 6)]; }})));"""
@@ -77,7 +80,7 @@ const leer = (f) => readFileSync({json.dumps(SITIO.as_posix() + "/")} + f), mens
 Object.assign(globalThis, {{ onmessage: null, postMessage: (m) => mensajes.push(m) }});
 await import('./buscador.js');
 const {{ tipo }} = JSON.parse(leer('catalogo.json')), trazos = JSON.parse(leer('medidas.json')).ejemplos[0];
-onmessage({{ data: {{ pesos: new Uint8Array(leer('red.bin')).buffer, formas: gunzipSync(leer('formas.bin.gz')), tipo }} }});
+onmessage({{ data: {{ pesos: new Uint8Array(gunzipSync(leer('red.bin.gz'))).buffer, formas: gunzipSync(leer('formas.bin.gz')), tipo }} }});
 onmessage({{ data: {{ trazos }} }});
 const [listo, {{ r, probs, elegidos, espejo }}] = mensajes;
 console.log(JSON.stringify([listo, r.length, probs.length, elegidos.map((n) => tipo[n]), typeof espejo]));"""
@@ -111,6 +114,18 @@ def test_el_readme_dice_los_aciertos_medidos():
     readme, dificiles = (SITIO.parent / "README.md").read_text(encoding="utf-8"), MEDIDAS["no_reconocidos"]
     assert f"**{MEDIDAS['primero']:.0%}".replace("%", " %**") in readme
     assert f"({dificiles['parte']:.0%} del total) | {dificiles['primero']:.0%} |".replace("%", " %") in readme
+
+
+def test_la_pagina_permite_sus_propios_estilos():
+    """Con otro sha256 el navegador ignora los estilos sin avisar."""
+    pagina = (SITIO / "index.html").read_text(encoding="utf-8")
+    estilos = re.search("<style>(.*)</style>", pagina, re.S)[1]
+    assert f"style-src 'sha256-{b64encode(sha256(estilos.encode()).digest()).decode()}'" in pagina
+
+
+def test_lo_que_se_precarga_existe():
+    rutas = re.findall('rel="(?:module)?preload" href="([^"]+)"', (SITIO / "index.html").read_text(encoding="utf-8"))
+    assert rutas and [r for r in rutas if not (SITIO / r).exists()] == []
 
 
 def test_la_descripcion_dice_cuantos_productos_hay():

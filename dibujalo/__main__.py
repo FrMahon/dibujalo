@@ -16,7 +16,7 @@ def entrenar() -> None:
     from . import red
     r = red.entrenar(DATOS / "garabatos")
     torch.save(r.state_dict(), DATOS / "red.pt")
-    red.exportar(r, SITIO / "red.bin")
+    red.exportar(r, SITIO / "red.bin.gz")
 
 
 def catalogo() -> None:

@@ -3,17 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'sha256-BXS59Xo+42Yau26hLfSeNQdqUlgWIoObH5QWZjyePi0='; font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Dibujalo y lo encuentro</title>
   <meta name="description" content="Dibujá un producto y una red neuronal que corre en tu navegador lo busca entre 1.574 fotos reales.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="preload" href="fuentes/titulos.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fuentes/texto.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" src="app.js"></script>
   <link rel="modulepreload" href="garabato.js">
   <link rel="modulepreload" href="mapa.js">
-  <link rel="stylesheet" href="estilo.css">
-  <script type="module" src="app.js"></script>
+  <link rel="modulepreload" href="buscador.js">
+  <link rel="modulepreload" href="red.js">
+  <link rel="preload" href="catalogo.json" as="fetch" crossorigin fetchpriority="low">
+  <link rel="preload" href="medidas.json" as="fetch" crossorigin fetchpriority="low">
+  <link rel="preload" href="red.bin.gz" as="fetch" crossorigin fetchpriority="low">
+  <link rel="preload" href="formas.bin.gz" as="fetch" crossorigin fetchpriority="low">
+  <!-- Adentro para no esperar otro viaje. Si cambia, hay que actualizar su sha256 arriba: test_sitio.py dice cuál es. -->
+  <style>
+@font-face { font-family: Titulos; src: url(fuentes/titulos.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Texto; src: url(fuentes/texto.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+
+:root { --birome: #2036D6; --tinta: #161A38; --resaltador: #FFE45C; --borde: clamp(1rem, 3.5vw, 3.25rem); }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: #fff; color: var(--tinta); font: 400 1.125rem/1.55 Texto, system-ui, sans-serif; }
+h1, h2 { font-family: Titulos, sans-serif; font-weight: 700; color: var(--birome); line-height: 1.05; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 4.9vw, 4.75rem); letter-spacing: -.02em; }
+h2 { font-size: clamp(1.9rem, 3.2vw, 2.9rem); margin-bottom: 1.25rem; }
+a { color: var(--birome); }
+:focus-visible { outline: 3px solid var(--birome); outline-offset: 3px; }
+button { font: inherit; font-weight: 600; color: var(--birome); background: #fff; border: 2px solid; border-radius: 1.6rem 1.3rem 1.7rem 1.2rem; min-height: 2.75rem; padding: .4rem 1.1rem; cursor: pointer; }
+button:hover { background: var(--birome); color: #fff; }
+
+/* La mitad izquierda es la hoja; la derecha, el catálogo */
+.mesa { display: grid; grid-template-columns: 46fr 54fr; height: 100svh; min-height: 36rem; }
+.hoja { position: relative; }
+.hoja::after { content: ''; position: absolute; inset: 0 -10px 0 auto; width: 20px; background: url(linea.svg) center / 100% 100%; pointer-events: none; z-index: 1; }
+#dibujo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.hoja h1, #consigna { position: relative; padding-inline: var(--borde); pointer-events: none; z-index: 1; }
+.hoja h1 { padding-top: clamp(1.25rem, 4vh, 2.75rem); }
+#consigna { margin-top: .9rem; max-width: 30rem; }
+.botones { position: absolute; inset: auto var(--borde) 1.5rem; display: flex; flex-wrap: wrap; gap: .6rem; pointer-events: none; }
+.botones button { pointer-events: auto; }
+
+.estante { position: relative; overflow: hidden; padding: clamp(1.25rem, 4vh, 2.75rem) var(--borde) 5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+#mapa { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .5s; }
+.con-resultados #mapa { opacity: .09; }
+#respuesta { position: relative; font: 700 clamp(1.6rem, 2.6vw, 2.5rem)/1.2 Titulos, sans-serif; min-height: 1.2em; }
+#respuesta mark { background: linear-gradient(transparent 12%, var(--resaltador) 12% 90%, transparent 90%); color: inherit; padding-inline: .15em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+#resultados { position: relative; flex: 1; min-height: 0; list-style: none; padding: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: .75rem; }
+#resultados li { min-height: 0; display: flex; flex-direction: column; font-size: 1rem; line-height: 1.3; }
+#resultados li:first-child { grid-area: span 2 / span 2; font-weight: 700; }
+.foto { flex: 1; min-height: 0; position: relative; }
+.foto > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foto img { object-fit: contain; object-position: left center; mix-blend-mode: multiply; }
+/* Mismo encuadre que object-fit y object-position de la foto: el dibujo cae justo encima */
+.calco { overflow: visible; }
+svg path { fill: none; stroke: var(--birome); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.calco path { stroke-width: 4; }
+.calco path:first-child { stroke: #fff; stroke-width: 9; }
+#pausa { position: absolute; right: var(--borde); bottom: 1.5rem; }
+
+#notas { display: grid; gap: clamp(3.5rem, 9vh, 6.5rem); padding: clamp(3.5rem, 9vh, 6.5rem) var(--borde) 0; }
+#notas p { max-width: 66ch; }
+#notas p + p { margin-top: 1rem; }
+.mirada { display: grid; grid-template-columns: minmax(9rem, 15rem) 1fr; gap: 2rem; align-items: start; }
+#pixeles { width: 100%; image-rendering: pixelated; border: 2px solid var(--birome); }
+#dudas, #tipos { list-style: none; padding: 0; display: grid; }
+#dudas { max-width: 34rem; margin-top: 1.25rem; gap: .5rem; }
+#tipos { margin-block: 2.5rem 3rem; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 3rem 2rem; }
+#tipos button { display: grid; gap: .75rem; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: 700 1.5rem/1.1 Titulos, sans-serif; }
+#tipos button:hover { color: var(--birome); }
+#tipos button:hover span { background: linear-gradient(transparent 12%, var(--resaltador) 12% 90%, transparent 90%); }
+#tipos button span { justify-self: start; }
+.garabato { width: 8.5rem; height: 8.5rem; overflow: visible; }
+.palitos { display: block; height: 1.45rem; margin-block: .6rem .5rem; overflow: visible; }
+.palitos path { stroke: var(--tinta); stroke-width: 2; }
+#tipos p { font-size: 1rem; line-height: 1.4; }
+.barra { display: grid; grid-template-columns: 7rem 1fr 3.5rem; gap: .75rem; align-items: center; }
+.barra span:last-of-type { text-align: right; font-variant-numeric: tabular-nums; }
+.barra i { height: .8rem; background: var(--birome); border-radius: .4rem .2rem .5rem .3rem; transform-origin: left; }
+footer { padding: 5rem var(--borde) 3rem; }
+footer p { max-width: 76ch; font-size: 1rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #resultados li { animation: caer .45s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes caer { from { opacity: 0; scale: .6; } }
+}
+
+@media (max-width: 800px) {
+  .mesa { grid-template-columns: 1fr; grid-template-rows: 62svh 34rem; height: auto; }
+  .hoja::after { inset: auto 0 -10px; width: auto; height: 20px; background-image: url(linea-ancha.svg); }
+  #tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
+  .botones { bottom: 1rem; gap: .3rem; }
+  .botones button { padding-inline: .5rem; font-size: 1rem; }
+  .mirada { grid-template-columns: 1fr; }
+  #pixeles { max-width: 12rem; }
+}
+</style>
 </head>
 <body>
   <main>

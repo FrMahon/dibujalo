@@ -13,14 +13,14 @@ from .tipos import TIPOS
 
 def buscar(probs: np.ndarray, huellas: np.ndarray, tipo: np.ndarray, formas: np.ndarray) -> np.ndarray:
     """Igual que buscar() en site/red.js, para muchos dibujos a la vez."""
-    espejo = huellas.reshape(-1, 16, 16)[:, :, ::-1].reshape(-1, 256)
+    espejo = huellas.reshape(-1, 8, 8)[:, :, ::-1].reshape(-1, 64)
     puntaje = probs[:, tipo] + 0.35 * np.maximum(huellas @ formas.T, espejo @ formas.T)
     return np.argsort(-puntaje, 1, kind="stable")
 
 
 def abrir_formas(ruta: Path) -> np.ndarray:
     b = np.frombuffer(gzip.decompress(ruta.read_bytes()), np.uint8)
-    f = np.stack([b >> 4, b & 15], 1).reshape(-1, 256).astype(np.float32)
+    f = np.stack([b >> 4, b & 15], 1).reshape(-1, 64).astype(np.float32)
     return f / np.linalg.norm(f, axis=1, keepdims=True)
 
 

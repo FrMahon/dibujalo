@@ -32,13 +32,13 @@ export function rasterizar(trazos) {
 }
 
 export function forma(r) {
-  const v = new Float32Array(256);
+  const v = new Float32Array(64);
   for (let f = 0; f < LADO; f++) {
     for (let c = 0; c < LADO; c++) {
       const x = r[f * LADO + c];
       if (!x) continue;
       for (let i = Math.max(0, f - 2); i <= Math.min(LADO - 1, f + 2); i++) {
-        for (let j = Math.max(0, c - 2); j <= Math.min(LADO - 1, c + 2); j++) v[(i >> 1) * 16 + (j >> 1)] += x;
+        for (let j = Math.max(0, c - 2); j <= Math.min(LADO - 1, c + 2); j++) v[(i >> 2) * 8 + (j >> 2)] += x;
       }
     }
   }
@@ -77,7 +77,7 @@ function convolucion(x, lado, entran, { pesos, escala, sesgo }) {
 
 export function crearRed(buffer) {
   const rasgos = CANALES.at(-1) * 16;
-  // El archivo trae primero los números reales (escalas y sesgos) y después los pesos de 8 bits.
+  // El archivo trae primero los números reales (escalas y sesgos) y después los pesos, un byte cada uno.
   const convs = CANALES.slice(1).map((s, i) => [s, CANALES[i] * 9]);
   const fijos = convs.reduce((a, [s, n]) => a + 8 * s + s * n, 0);
   const capas = [...convs, [(buffer.byteLength - fijos) / (8 + rasgos), rasgos]];
@@ -107,7 +107,7 @@ export function crearRed(buffer) {
 // Parecido de la silueta con la de la foto n: derecha y espejada.
 export function parecido(huella, formas, n) {
   let a = 0, b = 0;
-  for (let i = 0, j = n * 256; i < 256; i++, j++) { a += huella[i] * formas[j]; b += huella[(i & ~15) + 15 - (i & 15)] * formas[j]; }
+  for (let i = 0, j = n * 64; i < 64; i++, j++) { a += huella[i] * formas[j]; b += huella[(i & ~7) + 7 - (i & 7)] * formas[j]; }
   return [a, b];
 }
 
@@ -121,9 +121,9 @@ export function buscar(probs, huella, tipo, formas, cuantos) {
 export function abrirFormas(bytes) {
   const f = new Float32Array(bytes.length * 2);
   for (let i = 0; i < bytes.length; i++) { f[i * 2] = bytes[i] >> 4; f[i * 2 + 1] = bytes[i] & 15; }
-  for (let n = 0; n < f.length; n += 256) {
-    const v = f.subarray(n, n + 256), largo = Math.hypot(...v) || 1;
-    for (let i = 0; i < 256; i++) v[i] /= largo;
+  for (let n = 0; n < f.length; n += 64) {
+    const v = f.subarray(n, n + 64), largo = Math.hypot(...v) || 1;
+    for (let i = 0; i < 64; i++) v[i] /= largo;
   }
   return f;
 }

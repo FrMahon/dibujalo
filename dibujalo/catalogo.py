@@ -98,8 +98,8 @@ def armar(datos: Path, sitio: Path) -> dict:
     filas = [(t, marca_legible(marca), limpiar(datos / f"fotos/{imagen}.jpg")) for imagen, _, t, marca in elegir(datos / "abo")]
     filas = [f for f in filas if f[2]]
     vectores = describir([f[2] for f in filas], datos / "tinyclip.onnx")
-    huellas = np.stack([forma(trazos(f[2])) for f in filas])
-    unicas = distintas(vectores, huellas)
+    dibujos = [trazos(f[2]) for f in filas]
+    unicas = distintas(vectores, np.stack([forma(d, 16) for d in dibujos]))  # más fina: acá importa el detalle
     quedan = unicas[tipicas(vectores[unicas], np.array([filas[i][0] for i in unicas]))]
     filas = [filas[i] for i in quedan]
     fotos = [f[2] for f in filas]
@@ -107,13 +107,13 @@ def armar(datos: Path, sitio: Path) -> dict:
         vieja.unlink()
     for i, f in enumerate(fotos):
         f.resize((256, 256), Image.LANCZOS).save(sitio / f"fotos/{i}.webp", quality=68, method=6)
-    huellas = huellas[quedan]
+    huellas = np.stack([forma(dibujos[i]) for i in quedan])
     lugares = mapa(vectores[quedan])
     columnas = int(np.ceil(len(fotos) ** 0.5))
     hoja = Image.new("RGB", (columnas * MOSAICO, -(-len(fotos) // columnas) * MOSAICO), "white")
     for i, f in enumerate(fotos):
         hoja.paste(f.resize((MOSAICO, MOSAICO), Image.LANCZOS), (i % columnas * MOSAICO, i // columnas * MOSAICO))
-    hoja.save(sitio / "mosaico.avif", quality=38, speed=3)
+    hoja.save(sitio / "mosaico.avif", quality=24, speed=0)
 
     # Huellas en 4 bits, dos valores por byte. Se guardan comprimidas: el navegador las abre con DecompressionStream.
     q = np.round(huellas / huellas.max(1, keepdims=True) * 15).astype(np.uint8)
@@ -122,7 +122,7 @@ def armar(datos: Path, sitio: Path) -> dict:
     catalogo = {
         "tipos": [t[0] for t in TIPOS], "marcas": marcas, "columnas": columnas, "mosaico": MOSAICO,
         "tipo": [f[0] for f in filas], "marca": [marcas.index(f[1]) for f in filas],
-        "x": lugares[:, 0].round(2).tolist(), "y": lugares[:, 1].round(2).tolist(),
+        "x": lugares[:, 0].round(1).tolist(), "y": lugares[:, 1].round(1).tolist(),
     }
     (sitio / "catalogo.json").write_text(json.dumps(catalogo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return catalogo
